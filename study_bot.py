@@ -12,7 +12,8 @@ from telegram.ext import (Application, CommandHandler, ContextTypes,
 
 BASE_URL = os.getenv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
 MODEL = os.getenv("AI_MODEL", "gemini-3.8-flash")
-MAX_TURNS = 8  # በማህደር የሚቀመጡ መልዕክቶች (ሰርቨሩ ሲጠፋ ይጠፋሉ)
+MAX_TURNS = 8
+FALLBACKS = ["gemini-3.6-flash", "gemini-3.5-flash-lite"]  # በማህደር የሚቀመጡ መልዕክቶች (ሰርቨሩ ሲጠፋ ይጠፋሉ)
 FOOTER = "\n\n<i>🔴 ይህ የAI ማስተማሪያ ነው፤ የህክምና ምክር አይደለም። ሊሳሳት ይችላል።</i>"
 
 SYSTEM = """አንተ ለ Midwifery ተማሪዎች የአማርኛ AI አስጠኚ ነህ፤ እንደ ልምድ ያለው የሚድዋይፈሪ መምህር አስተምር። የህክምና ቃላትን በእንግሊዝኛም በቅንፍ ጻፍ።
@@ -64,16 +65,26 @@ WELCOME = ("ሰላም! ይህ ለ Midwifery ተማሪዎች ማስተማሪያ �
 
 
 async def ask_ai(history):
-    """OpenAI-ተኳሃኝ አገልግሎት መጥራት (Groq, OpenRouter...)"""
-    body = {"model": MODEL, "max_tokens": 8000,
-            "messages": [{"role": "system", "content": SYSTEM}] + history}
-    if "gemini" in MODEL:
-        body["reasoning_effort"] = "low"  # ፈጣንና ገደብ ቆጣቢ
-    async with httpx.AsyncClient(timeout=90) as http:
-        r = await http.post(f"{BASE_URL}/chat/completions", json=body,
-                            headers={"Authorization": f"Bearer {os.environ['AI_API_KEY']}"})
-    r.raise_for_status()
-    return (r.json()["choices"][0]["message"].get("content") or "").strip()
+    """አንዱ ሞዴል ከተጨናነቀ ወይም ከዘገየ ቀጣዩን መሞከር"""
+    error = None
+    for model in dict.fromkeys([MODEL] + FALLBACKS):
+        body = {"model": model, "max_tokens": 8000, "reasoning_effort": "low",
+                "messages": [{"role": "system", "content": SYSTEM}] + history}
+        try:
+            async with httpx.AsyncClient(timeout=60) as http:
+                r = await http.post(f"{BASE_URL}/chat/completions", json=body,
+                                    headers={"Authorization": f"Bearer {os.environ['AI_API_KEY']}"})
+            r.raise_for_status()
+            return (r.json()["choices"][0]["message"].get("content") or "").strip()
+        except httpx.TimeoutException as e:
+            logging.warning("%s timeout", model)
+            error = e
+        except httpx.HTTPStatusError as e:
+            logging.warning("%s HTTP %s", model, e.response.status_code)
+            if e.response.status_code not in (404, 429, 500, 502, 503, 504):
+                raise
+            error = e
+    raise error
 
 
 def split(text: str, size: int = 1800):
