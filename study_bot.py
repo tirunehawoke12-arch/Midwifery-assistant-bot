@@ -1,4 +1,5 @@
 """ለጤና ተማሪዎች ማስተማሪያ ቦት (Gemini)። የሚያስፈልጉ: TELEGRAM_TOKEN, AI_API_KEY (aistudio.google.com)"""
+import asyncio
 import hashlib
 import logging
 import os
@@ -7,13 +8,14 @@ import re
 import httpx
 from telegram import Update
 from telegram.constants import ChatAction, ParseMode
+from telegram.error import NetworkError
 from telegram.ext import (Application, CommandHandler, ContextTypes,
                           MessageHandler, filters)
 
 BASE_URL = os.getenv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
-MODEL = os.getenv("AI_MODEL", "gemini-3.8-flash")
+MODEL = os.getenv("AI_MODEL", "gemini-3.5-flash-lite")
 MAX_TURNS = 8
-FALLBACKS = ["gemini-3.6-flash", "gemini-3.5-flash-lite"]  # በማህደር የሚቀመጡ መልዕክቶች (ሰርቨሩ ሲጠፋ ይጠፋሉ)
+FALLBACKS = ["gemini-3.6-flash", "gemini-3.8-flash"]  # በማህደር የሚቀመጡ መልዕክቶች (ሰርቨሩ ሲጠፋ ይጠፋሉ)
 FOOTER = "\n\n<i>🔴 ይህ የAI ማስተማሪያ ነው፤ የህክምና ምክር አይደለም። ሊሳሳት ይችላል።</i>"
 
 SYSTEM = """አንተ ለ Midwifery ተማሪዎች የአማርኛ AI አስጠኚ ነህ፤ እንደ ልምድ ያለው የሚድዋይፈሪ መምህር አስተምር። የህክምና ቃላትን በእንግሊዝኛም በቅንፍ ጻፍ።
@@ -71,7 +73,7 @@ async def ask_ai(history):
         body = {"model": model, "max_tokens": 8000, "reasoning_effort": "low",
                 "messages": [{"role": "system", "content": SYSTEM}] + history}
         try:
-            async with httpx.AsyncClient(timeout=60) as http:
+            async with httpx.AsyncClient(timeout=45) as http:
                 r = await http.post(f"{BASE_URL}/chat/completions", json=body,
                                     headers={"Authorization": f"Bearer {os.environ['AI_API_KEY']}"})
             r.raise_for_status()
@@ -103,7 +105,15 @@ async def send(update: Update, text: str):
         safe = part.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
         if i == len(parts) - 1:
             safe += FOOTER
-        await update.message.reply_text(safe, parse_mode=ParseMode.HTML)
+        for attempt in range(4):  # ቴሌግራም ጋር ግንኙነት ከተቋረጠ መድገም
+            try:
+                await update.message.reply_text(safe, parse_mode=ParseMode.HTML)
+                break
+            except NetworkError:
+                if attempt == 3:
+                    raise
+                logging.warning("Telegram send failed, retrying")
+                await asyncio.sleep(3 * (attempt + 1))
 
 
 async def new(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -124,7 +134,10 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send(update, WELCOME)
         return
     history = context.user_data.get("history", []) + [{"role": "user", "content": text}]
-    await update.message.chat.send_action(ChatAction.TYPING)
+    try:
+        await update.message.chat.send_action(ChatAction.TYPING)
+    except NetworkError:
+        logging.warning("typing action failed")
     try:
         answer = await ask_ai(history)
         if not answer:
@@ -151,7 +164,8 @@ def main():
     os.environ["AI_API_KEY"]  # ቁልፍ ከሌለ ወዲያው ያቁም
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)  # token በlog እንዳይታይ
-    app = Application.builder().token(os.environ["TELEGRAM_TOKEN"]).build()
+    app = (Application.builder().token(os.environ["TELEGRAM_TOKEN"])
+           .connect_timeout(30).read_timeout(30).write_timeout(30).build())
     app.add_handler(CommandHandler(["start", "new"], new, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("yes", yes, filters=filters.ChatType.PRIVATE))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, chat))
