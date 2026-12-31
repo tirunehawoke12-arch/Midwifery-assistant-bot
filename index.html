@@ -33,6 +33,7 @@ ul{margin:0;padding-left:18px}li{margin-bottom:8px}
 nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{border:0;background:none;padding:9px 0 11px;font-size:11px;color:var(--hint)}nav button i{display:block;font-style:normal;font-size:19px}
 nav button.on{color:var(--ac);font-weight:700}
+.talk .mouth{animation:talk .28s infinite alternate;transform-box:fill-box;transform-origin:center}@keyframes talk{to{transform:scaleY(2.6)}}
 footer{color:#d33;opacity:.6;font-size:10px;text-align:center;margin:20px 0 4px}
 </style>
 </head>
@@ -247,18 +248,39 @@ function quizTab(){page(head("የፈተና ባንክ"),list(row("ሁሉም ር�
   ...Object.entries(QUIZ).map(([n,qs])=>row(n,()=>runQuiz(n,qs),qs.length+" ›"))))}
 // ---- ሲሙሌተር (አሻንጉሊት + ሮቦት ሚድዋይፍ) ----
 const ROOM=`<svg viewBox="0 0 320 210" width="100%" role="img" aria-label="የወሊድ ክፍል ሲሙሌሽን">
-<rect width="320" height="210" rx="10" fill="#dcecf2"/><rect y="170" width="320" height="40" fill="#b9ccd6"/>
+<rect width="320" height="210" rx="10" fill="#e6f1ee"/><rect y="118" width="320" height="52" fill="#cfe2dd"/><rect y="170" width="320" height="40" fill="#b7bfc6"/><path d="M0 190H320M60 170L40 210M140 170L132 210M220 170L232 210M290 170L312 210" stroke="#a3acb4" fill="none"/>
+<rect x="16" y="50" width="58" height="46" rx="3" fill="#aee0f5" stroke="#fff" stroke-width="4"/><path d="M45 50v46M16 73h58" stroke="#fff" stroke-width="3"/>
+<circle cx="102" cy="68" r="13" fill="#fff" stroke="#33485f" stroke-width="2"/><path d="M102 68v-9M102 68h7" stroke="#33485f" stroke-width="2"/>
+<rect x="128" y="52" width="76" height="40" rx="4" fill="#14202e"/><path d="M132 74h14l4-13 6 26 5-13h14l4-8 5 8h16" fill="none" stroke="#39e58c" stroke-width="1.8"/><text x="166" y="102" font-size="8" text-anchor="middle" fill="#33485f">DELIVERY ROOM</text>
+<path d="M12 170V102M4 172h16" stroke="#8c99a6" stroke-width="3"/><path d="M5 103h14v20q-7 8-14 0z" fill="#d8f0ff" stroke="#6b8499"/><path d="M12 128Q14 150 70 133" fill="none" stroke="#6b8499"/>
+<g transform="translate(232,128)"><path d="M6 -22h56M58 -22v60" stroke="#8c99a6" stroke-width="3" fill="none"/><path d="M14-22h30l-6 7H20z" fill="#f2b134"/><rect x="8" y="14" width="46" height="12" rx="4" fill="#fff" stroke="#7a8ea3"/><path d="M14 26v16M48 26v16" stroke="#7a8ea3" stroke-width="4"/></g>
 <rect x="10" y="10" width="300" height="34" rx="6" fill="#0f2f57"/><text id="mon" x="160" y="32" fill="#7dffb0" font-size="12" text-anchor="middle"></text>
 <rect x="28" y="140" width="200" height="14" rx="4" fill="#7a8ea3"/><path d="M40 154v18M214 154v18" stroke="#7a8ea3" stroke-width="6"/>
 <circle cx="52" cy="122" r="17" fill="#c98f65"/><path d="M36 120q4-24 30-12q-14 2-16 14z" fill="#2b1b14"/>
 <rect x="68" y="118" width="108" height="23" rx="11" fill="#7fb6a8"/><ellipse id="belly" cx="122" cy="121" rx="30" ry="22" fill="#7fb6a8"/>
 <path d="M172 130l30-30l20 40" fill="none" stroke="#c98f65" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
 <g id="baby" style="opacity:0;transition:all .9s"><ellipse cx="0" cy="0" rx="17" ry="9" fill="#e0a87e"/><circle cx="-18" cy="-4" r="9" fill="#e0a87e"/><circle cx="-20" cy="-5" r="1.3"/></g>
-<g id="bot" style="transition:transform .9s"><rect x="-17" y="92" width="34" height="46" rx="10" fill="#fff" stroke="#0b7a75" stroke-width="3"/><rect x="-15" y="60" width="30" height="27" rx="9" fill="#fff" stroke="#0b7a75" stroke-width="3"/><circle cx="-6" cy="73" r="3.5" fill="#0f2f57"/><circle cx="6" cy="73" r="3.5" fill="#0f2f57"/><path d="M0 60v-8" stroke="#0b7a75" stroke-width="3"/><circle cx="0" cy="50" r="3" fill="#c9a44c"/><path d="M-5 105h10M0 100v10" stroke="#d33" stroke-width="3"/><path d="M-9 138v34M9 138v34" stroke="#0b7a75" stroke-width="7"/><path d="M-15 100Q-34 104-34 118" fill="none" stroke="#0b7a75" stroke-width="7" stroke-linecap="round"/><text id="prop" x="-36" y="134" font-size="20" text-anchor="middle"></text></g></svg>`;
+<g id="bot" style="transition:transform .9s"><rect x="-17" y="92" width="34" height="46" rx="10" fill="#fff" stroke="#0b7a75" stroke-width="3"/><rect x="-15" y="60" width="30" height="27" rx="9" fill="#fff" stroke="#0b7a75" stroke-width="3"/><rect class="mouth" x="-6" y="79" width="12" height="3" rx="1.5" fill="#0b7a75"/><circle cx="-6" cy="73" r="3.5" fill="#0f2f57"/><circle cx="6" cy="73" r="3.5" fill="#0f2f57"/><path d="M0 60v-8" stroke="#0b7a75" stroke-width="3"/><circle cx="0" cy="50" r="3" fill="#c9a44c"/><path d="M-5 105h10M0 100v10" stroke="#d33" stroke-width="3"/><path d="M-9 138v34M9 138v34" stroke="#0b7a75" stroke-width="7"/><path d="M-15 100Q-34 104-34 118" fill="none" stroke="#0b7a75" stroke-width="7" stroke-linecap="round"/><text id="prop" x="-36" y="134" font-size="20" text-anchor="middle"></text></g></svg>`;
 const PELVIS=`<svg viewBox="0 0 320 230" width="100%" role="img" aria-label="የወሊድ እንቅስቃሴ ንድፍ">
 <rect width="320" height="230" rx="10" fill="#dcecf2"/><path d="M70 40C60 120 95 165 135 185M250 40C260 120 225 165 185 185" fill="none" stroke="#8a9bb0" stroke-width="18" stroke-linecap="round"/>
 <text x="20" y="30" font-size="11" fill="#0f2f57">ዳሌ (pelvis)</text>
 <g id="fetus" style="transition:transform 1.1s"><g id="trunk" style="transition:transform 1.1s"><ellipse cx="0" cy="-42" rx="27" ry="38" fill="#d99c72"/></g><g id="hd" style="transition:transform 1.1s"><circle r="25" fill="#e8b08a"/><path d="M0-22V8" stroke="#7a4a30" stroke-width="2" stroke-dasharray="4 3"/><path d="M-5 12l5 8l5-8z" fill="#7a4a30"/></g></g></svg>`;
+const ANAT=`<svg viewBox="0 0 320 340" width="100%" role="img" aria-label="Sagittal section of the pelvis during birth">
+<rect width="320" height="340" rx="10" fill="#f7efe9"/>
+<path d="M62 8C18 70 24 175 62 232L74 262" fill="none" stroke="#d9a077" stroke-width="13" stroke-linecap="round"/>
+<path d="M262 8C278 60 262 110 246 150C232 190 252 236 214 268" fill="none" stroke="#e8dcc0" stroke-width="22" stroke-linecap="round"/>
+<path d="M262 8C278 60 262 110 246 150C232 190 252 236 214 268" fill="none" stroke="#bfae85" stroke-width="22" stroke-dasharray="2 17"/>
+<path d="M228 150C212 200 226 238 200 292" fill="none" stroke="#b98a7a" stroke-width="12" stroke-linecap="round"/>
+<path id="ut" d="M160 16C76 16 62 120 100 186Q120 214 140 222L180 222Q206 210 222 178C256 100 238 16 160 16Z" fill="#f2c4c0" stroke="#b5474f" stroke-width="7" style="transition:opacity .9s"/>
+<g id="plac" style="transition:all 1.4s"><ellipse cx="206" cy="66" rx="17" ry="34" transform="rotate(-28 206 66)" fill="#8e2f3c"/></g>
+<path id="cord" d="M200 76Q176 100 190 132Q196 156 166 150" fill="none" stroke="#8d6fb5" stroke-width="4" style="transition:opacity .9s"/>
+<ellipse cx="76" cy="226" rx="19" ry="13" fill="#f6dd73" stroke="#b39a2e" stroke-width="2"/>
+<ellipse cx="103" cy="240" rx="11" ry="19" transform="rotate(-28 103 240)" fill="#f3ead3" stroke="#a6946a" stroke-width="3"/>
+<path d="M140 224C136 258 120 278 92 290M180 224C184 264 158 296 110 312" fill="none" stroke="#cf6f7a" stroke-width="6" stroke-linecap="round"/>
+<path id="cxL" d="M126 216H158" stroke="#a83b52" stroke-width="10" stroke-linecap="round" style="transition:all 1.2s"/><path id="cxR" d="M162 216H194" stroke="#a83b52" stroke-width="10" stroke-linecap="round" style="transition:all 1.2s"/>
+<g id="fet" style="transition:transform 1.5s ease-in-out"><g transform="translate(0,-58)"><ellipse rx="30" ry="42" fill="#eab18d" stroke="#b9805f" stroke-width="1.5"/><path d="M-22-6Q-2 8 14-8M-18 24Q2 6 22 18" fill="none" stroke="#b9805f" stroke-width="7" stroke-linecap="round"/></g>
+<g id="fh" style="transition:transform 1.5s ease-in-out"><circle r="27" fill="#f1bd99" stroke="#b9805f" stroke-width="1.5"/><g transform="scale(-1,1)"><path d="M-24-6q4-2 8 0" stroke="#5a3625" stroke-width="2" fill="none"/><path d="M-27 4l-6 5 7 2" fill="#f1bd99" stroke="#b9805f"/><circle cx="6" cy="0" r="5" fill="none" stroke="#b9805f" stroke-width="2"/></g></g></g>
+<g font-size="9" fill="#3b2a22"><text x="20" y="20">Abdominal wall</text><text x="272" y="96">Sacrum</text><text x="44" y="210">Bladder</text><text x="30" y="260">Symphysis</text><text x="196" y="232">Cervix</text><text x="228" y="290">Rectum</text><text x="100" y="330">Vagina</text><text x="124" y="34">Uterus</text></g></svg>`;
 const BELLY=`<svg viewBox="0 0 320 230" width="100%" role="img" aria-label="Leopold ንድፍ">
 <rect width="320" height="230" rx="10" fill="#dcecf2"/><ellipse cx="160" cy="115" rx="88" ry="104" fill="#c98f65"/>
 <circle cx="160" cy="52" r="27" fill="#e8b08a"/><ellipse cx="160" cy="112" rx="34" ry="47" fill="#e8b08a"/><circle cx="160" cy="180" r="24" fill="#f0bd98"/><path d="M196 75q22 40 0 80" fill="none" stroke="#8d5a3c" stroke-width="5" stroke-dasharray="6 4"/>
@@ -266,6 +288,14 @@ const BELLY=`<svg viewBox="0 0 320 230" width="100%" role="img" aria-label="Leop
 
 // ደረጃ: [ርዕስ, ማብራሪያ, ሁኔታ]
 const DEMOS={
+"ሙሉ ወሊድ በአናቶሚ (sagittal)":[ANAT,[
+ ["ምጥ ከመጀመሩ በፊት","ሽሉ በማህፀን ውስጥ ራሱን ወደ ታች አድርጎ ነው፤ cervix ዝግ ነው።",{x:162,y:160,h:0,c:0}],
+ ["Latent phase","ኮንትራክሽን cervixን ያሳጥራል (effacement)፤ ቀስ ብሎ መከፈት ይጀምራል።",{x:161,y:172,h:-10,c:9}],
+ ["Active phase — 5 cm እና በላይ","መከፈቱ ይፈጥናል፤ ራሱ እየወረደና ወደ ደረቱ እየታጠፈ (flexion) ይሄዳል።",{x:160,y:190,h:-25,c:19}],
+ ["Second stage — መውረድ","10 cm ሙሉ ተከፍቷል። ራሱ ወደ ዳሌ ይወርዳል፤ internal rotation ይከናወናል።",{x:150,y:236,h:-35,c:30,t:8}],
+ ["Crowning እና extension","ኦክሲፑት ከsymphysis ስር ያልፋል፤ ራሱ እየተዘረጋ ወደ ፊት ይወጣል።",{x:124,y:284,h:25,c:30,t:38}],
+ ["ትከሻና አካል መወለድ","external rotation በኋላ ትከሻዎቹና አካሉ ይወለዳሉ።",{x:66,y:306,h:45,c:30,u:1,t:65}],
+ ["Third stage — እንግዴ ልጅ","ማህፀኑ ይኮማተራል፤ placenta ይላቀቅና ይወጣል። ደም መፍሰሱን ይከታተሉ።",{x:66,y:306,h:45,c:12,pl:1,u:1,t:65,gone:1}]]],
 "የወሊድ እንቅስቃሴዎች (Mechanism of labour)":[PELVIS,[
  ["Engagement","የሽሉ ራስ ሰፊው ክፍል (BPD) የዳሌውን መግቢያ ያልፋል።",{y:70,r:-20}],
  ["Descent","ሽሉ በማህፀን ኮንትራክሽን እና በእናት ግፊት ወደ ታች ይወርዳል።",{y:105,r:-20}],
@@ -314,19 +344,85 @@ const WARD=[
 ["የማህፀን ጥንካሬ እና placenta ማረጋገጥ","ማህፀኑ ጠንካራ ነው፤ placenta እና membranes ሙሉ ናቸው፤ ደም መፍሰስ መደበኛ።",{x:125,p:"✋",b:[105,104],m:"Uterus contracted"}],
 ["የእናትና ህፃን ክትትል፣ ጡት ማጥባት","በየ15 ደቂቃ እከታተላለሁ፤ በ1 ሰዓት ውስጥ ጡት ማጥባት አስጀምሬያለሁ።",{x:30,p:"🤱",b:[105,104],m:"እናትና ህፃን ደህና ✅"}]];
 
+const EN={
+"ሙሉ ወሊድ በአናቶሚ (sagittal)":["Full birth in anatomy (sagittal)",[
+["Before labour","The fetus lies head down in the uterus; the cervix is closed."],
+["Latent phase","Contractions shorten the cervix (effacement) and it slowly starts to open."],
+["Active phase — 5 cm and more","Dilatation speeds up; the head descends and flexes towards the chest."],
+["Second stage — descent","Fully dilated at 10 cm. The head descends into the pelvis and rotates internally."],
+["Crowning and extension","The occiput passes under the symphysis; the head extends and comes forward."],
+["Birth of shoulders and body","After external rotation the shoulders and body are born."],
+["Third stage — placenta","The uterus contracts; the placenta separates and is delivered. Watch for bleeding."]]],
+"የወሊድ እንቅስቃሴዎች (Mechanism of labour)":["Mechanism of labour",[
+["Engagement","The widest part of the fetal head (BPD) passes the pelvic inlet."],
+["Descent","The fetus moves down with contractions and maternal pushing."],
+["Flexion","The chin tucks to the chest, presenting the smallest diameter (suboccipitobregmatic)."],
+["Internal rotation","The occiput turns forward to the symphysis pubis."],
+["Extension","The head is born by extending under the symphysis."],
+["Restitution & external rotation","The head realigns with the shoulders, then turns as the shoulders rotate."],
+["Expulsion","The anterior shoulder, then the posterior, then the body are born."]]],
+"Leopold maneuvers":["Leopold maneuvers",[
+["Preparation","Greet, get consent, empty bladder, warm hands, knees slightly bent."],
+["1. Fundal grip","What is in the fundus? Head (hard, round) or breech (soft)?"],
+["2. Lateral grip","Which side is the back? The back is smooth and firm; limbs are small knobs."],
+["3. Pawlik grip","What is above the pelvis? If mobile, it is not yet engaged."],
+["4. Pelvic grip","Face her feet and assess descent and flexion. Then listen to the FHR over the back."]]],
+"አራስ የማይተነፍስ ከሆነ":["Newborn who is not breathing",[
+["Dry and stimulate","Dry at once, replace the wet cloth, rub the back. Is the baby breathing or crying?","Not breathing"],
+["Call for help and position","Call for help. Head in neutral position; clear mouth then nose only if blocked.","Golden minute"],
+["Bag and mask ventilation","Start within 1 minute at 40–60 breaths/min. Check chest rise; if none, adjust mask and position.","Ventilate 40–60/min"],
+["Check heart rate","If HR stays below 60 after effective ventilation, give chest compressions with ventilation (3:1) and oxygen.","Check HR"]]],
+"PPH ድንገተኛ":["PPH emergency",[
+["Call for help","Shout for help; assess blood loss, BP and pulse.","BP 90/55  P 124"],
+["Uterine massage","If the uterus is soft, massage the fundus.","Atonic uterus"],
+["Uterotonic and TXA","Give oxytocin, and TXA within 3 hours of birth. Take doses from the national guideline.","Oxytocin + TXA"],
+["IV lines and fluids","Two wide-bore IV lines, blood for group and cross-match, fluids, keep warm, empty the bladder.","IV x2"],
+["Look for the 4 Ts","Tone, Trauma, Tissue, Thrombin. If bleeding continues: bimanual compression and referral or surgery.","Tone · Trauma · Tissue · Thrombin"]]],
+"Shoulder dystocia":["Shoulder dystocia",[
+["Recognise","The head is born then pulls back (turtle sign). Call for help, note the time, stop pushing.","Turtle sign"],
+["McRoberts","Flex both thighs firmly towards the abdomen.","McRoberts"],
+["Suprapubic pressure","Press above the pubis. Never apply fundal pressure.","No fundal pressure"],
+["Internal manoeuvres","A trained provider tries rotational manoeuvres or delivery of the posterior arm, or turns her to all fours.","Posterior arm / all fours"]]]};
+const WARD_EN=[
+["Greet, get consent and wash hands","I introduced myself, got consent and washed my hands.","Mother, 39 weeks, in labour"],
+["Take a history","G2P1; labour began 6 hours ago; waters not broken; no bleeding; baby is moving.","G2P1 · GA 39"],
+["Measure vital signs","BP 116/74, pulse 84, temperature 36.8. All normal.","BP 116/74  P 84  T 36.8"],
+["Leopold examination","Longitudinal lie, cephalic presentation, back on the left.","Cephalic · back left"],
+["Listen to the fetal heart","FHR 140/min, normal. 3 contractions in 10 minutes, 40–45 seconds each.","FHR 140 · 3/10"],
+["Vaginal examination","Cervix 6 cm, membranes intact, station 0. Active first stage.","6 cm · station 0"],
+["Start the Labour Care Guide and support","I started the chart and encourage a companion, drinking and movement. FHR every 30 minutes.","Labour Care Guide"],
+["Confirm full dilatation and assist birth","10 cm; as she pushed I supported the perineum and delivered head and shoulders. FHR was checked every 5 minutes.","Baby born 👶"],
+["Dry the baby, skin-to-skin","I dried the baby and placed it on her chest; it is crying.","Baby is crying"],
+["Exclude another baby, then oxytocin","No second baby; I gave oxytocin within 1 minute.","AMTSL: oxytocin"],
+["Delayed cord clamping (1–3 minutes)","I waited at least 1 minute, then clamped and cut.","Delayed cord clamping"],
+["Controlled cord traction","During a contraction I supported the uterus above the pubis and delivered the placenta.","Placenta delivered"],
+["Check uterine tone and placenta","The uterus is firm; placenta and membranes are complete; bleeding is normal.","Uterus contracted"],
+["Monitor mother and baby, breastfeed","I check every 15 minutes and started breastfeeding within 1 hour.","Mother and baby well ✅"]];
+const dname=n=>L(n,EN[n][0]),mon=(p,en)=>lang==="en"&&en?{...p,m:en}:p;
 let simTimer=0,voiceOn=false;
 function stopSim(){clearTimeout(simTimer);window.speechSynthesis?.cancel()}
+let lang="am";
+const L=(am,en)=>lang==="am"?am:en;
+const talk=on=>document.querySelectorAll("#view svg").forEach(s=>s.classList.toggle("talk",on));
+function langBtn(redraw){return el("button",{className:"opt",textContent:L("🌐 ቋንቋ፦ አማርኛ (ወደ English ቀይር)","🌐 Language: English (switch to አማርኛ)"),onclick:()=>{lang=L("en","am");redraw()}})}
 function speak(t){
   if(!voiceOn||!window.speechSynthesis)return;
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="am-ET";u.rate=.9;speechSynthesis.speak(u);
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);  u.lang=lang==="am"?"am-ET":"en-US";u.rate=.9;
+  const v=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(lang));if(v)u.voice=v;
+  u.onstart=()=>talk(true);u.onend=u.onerror=()=>talk(false);
+  speechSynthesis.speak(u);
 }
 function voiceBtn(){
-  const label=()=>voiceOn?"🔊 ድምፅ በርቷል":"🔈 ድምፅ አብራ";
-  const b=el("button",{className:"opt",textContent:label(),onclick:()=>{voiceOn=!voiceOn;b.textContent=label();if(!voiceOn)window.speechSynthesis?.cancel();else speak("ድምፅ በርቷል")}});
+  const label=()=>voiceOn?L("🔊 ድምፅ በርቷል","🔊 Voice on"):L("🔈 ድምፅ አብራ","🔈 Turn voice on");
+  const b=el("button",{className:"opt",textContent:label(),onclick:()=>{voiceOn=!voiceOn;b.textContent=label();if(!voiceOn)window.speechSynthesis?.cancel();else speak(L("ድምፅ በርቷል","Voice is on"))}});
   return b;
 }
 function show(box,p){
   const q=s=>box.querySelector(s),move=(s,v)=>{const n=q(s);if(n)n.style.transform=v};
+  if(q("#fet")){move("#fet",`translate(${p.x}px,${p.y}px) rotate(${p.t||0}deg)`);q("#fet").style.opacity=p.gone?0:1;move("#fh",`rotate(${p.h}deg)`);
+    move("#cxL",`translateX(${-p.c}px)`);move("#cxR",`translateX(${p.c}px)`);
+    q("#ut").style.opacity=p.u?.45:1;q("#cord").style.opacity=p.u?0:1;
+    q("#plac").style.transform=p.pl?"translate(-100px,235px)":"none"}
   if(q("#mon")){q("#mon").textContent=p.m||"";q("#prop").textContent=p.p||"";move("#bot",`translate(${Math.min(p.x+40,296)}px,0px)`);
     const b=q("#baby"),at=p.b||[190,128];b.style.opacity=p.b?1:0;b.style.transform=`translate(${at[0]}px,${at[1]}px)`;
     q("#belly").setAttribute("ry",p.b?6:22)}
@@ -338,42 +434,45 @@ function runDemo(name){
   stopSim();
   const[svg,steps]=DEMOS[name],box=stageBox(svg),title=el("h2"),text=el("div",{className:"card"});
   let i=0,playing=false;
-  const play=el("button",{className:"primary",textContent:"▶️ አጫውት"});
-  const set=n=>{i=(n+steps.length)%steps.length;const[t,s,p]=steps[i];title.textContent=`${i+1}/${steps.length} · ${t}`;text.textContent=s;show(box,p);speak(s)};
-  const halt=()=>{playing=false;clearTimeout(simTimer);play.textContent="▶️ አጫውት"};
-  const tick=()=>{simTimer=setTimeout(()=>{if(!box.isConnected||i===steps.length-1)return halt();set(i+1);tick()},6000)};
-  play.onclick=()=>{if(playing)return halt();playing=true;play.textContent="⏸ አቁም";set(i===steps.length-1?0:i);tick()};
-  page(back(simTab),head(name),box,title,text,play,
-    el("button",{className:"opt",textContent:"⏮ ያለፈው",onclick:()=>{halt();set(i-1)}}),
-    el("button",{className:"opt",textContent:"⏭ ቀጣይ",onclick:()=>{halt();set(i+1)}}),voiceBtn());
+  const play=el("button",{className:"primary",textContent:L("▶️ አጫውት","▶️ Play")});
+  const set=n=>{i=(n+steps.length)%steps.length;const[t,sx,p]=steps[i],e=EN[name][1][i],tt=L(t,e[0]),tx=L(sx,e[1]);
+    title.textContent=`${i+1}/${steps.length} · ${tt}`;text.textContent="🤖 "+tx;show(box,mon(p,e[2]));speak(tx)};
+  const halt=()=>{playing=false;clearTimeout(simTimer);play.textContent=L("▶️ አጫውት","▶️ Play")};
+  const tick=()=>{simTimer=setTimeout(()=>{if(!box.isConnected)return halt();if(voiceOn&&window.speechSynthesis?.speaking)return tick();if(i===steps.length-1)return halt();set(i+1);tick()},6000)};
+  play.onclick=()=>{if(playing)return halt();playing=true;play.textContent=L("⏸ አቁም","⏸ Pause");set(i===steps.length-1?0:i);tick()};
+  page(back(simTab),head(dname(name)),box,title,text,play,
+    el("button",{className:"opt",textContent:L("⏮ ያለፈው","⏮ Previous"),onclick:()=>{halt();set(i-1)}}),
+    el("button",{className:"opt",textContent:L("⏭ ቀጣይ","⏭ Next"),onclick:()=>{halt();set(i+1)}}),voiceBtn(),langBtn(()=>runDemo(name)));
   set(0);
 }
 function runWard(){
   stopSim();
   const box=stageBox(ROOM),title=el("h2"),say=el("div",{className:"card"}),opts=el("div");
   let i=0,miss=0;
+  const txt=o=>{const k=WARD.indexOf(o),e=WARD_EN[k];return{order:L(o[0],e[0]),done:L(o[1],e[1]),p:mon(o[2],e[2])}};
   const ask=()=>{
-    if(i===WARD.length){title.textContent="ወሊዱ ተጠናቀቀ 🎉";opts.replaceChildren(el("div",{className:"card",textContent:`${WARD.length} ደረጃዎች፤ የተሳሳቱ ምርጫዎች፦ ${miss}`}),el("button",{className:"primary",textContent:"🔁 እንደገና",onclick:runWard}));return}
-    title.textContent=`ደረጃ ${i+1}/${WARD.length} — ሮቦቱን ምን እንዲያደርግ ያዛሉ?`;
+    if(i===WARD.length){title.textContent=L("ወሊዱ ተጠናቀቀ 🎉","Birth completed 🎉");opts.replaceChildren(el("div",{className:"card",textContent:L(`${WARD.length} ደረጃዎች፤ የተሳሳቱ ምርጫዎች፦ ${miss}`,`${WARD.length} steps; wrong choices: ${miss}`)}),el("button",{className:"primary",textContent:L("🔁 እንደገና","🔁 Again"),onclick:runWard}));return}
+    title.textContent=L(`ደረጃ ${i+1}/${WARD.length} — ሮቦቱን ምን እንዲያደርግ ያዛሉ?`,`Step ${i+1}/${WARD.length} — what should the robot do?`);
     const later=WARD.slice(i+1).sort(()=>Math.random()-.5).slice(0,2);
     opts.replaceChildren(...[WARD[i],...later].sort(()=>Math.random()-.5).map(o=>{
-      const b=el("button",{className:"opt",textContent:o[0]});
+      const b=el("button",{className:"opt",textContent:txt(o).order});
       b.onclick=()=>{
-        if(o!==WARD[i]){miss++;b.classList.add("no");b.disabled=true;say.textContent="🤖 ገና ነው። ከዚህ በፊት መደረግ ያለበት ሌላ ደረጃ አለ።";speak("ገና ነው");return}
-        say.textContent="🤖 "+o[1];show(box,o[2]);speak(o[1]);i++;ask();
+        if(o!==WARD[i]){miss++;b.classList.add("no");b.disabled=true;const m=L("ገና ነው። ከዚህ በፊት ሌላ ደረጃ መደረግ አለበት።","Not yet. Another step comes first.");say.textContent="🤖 "+m;speak(m);return}
+        const t=txt(o);say.textContent="🤖 "+t.done;show(box,t.p);speak(t.done);i++;ask();
       };return b;
     }));
   };
-  say.textContent="🤖 እኔ ሮቦት ሚድዋይፍ ነኝ። ትዕዛዝ ይስጡኝ፤ እፈጽማለሁ።";
-  page(back(simTab),head("የወሊድ ክፍል፦ ያዙኝ"),box,say,title,opts,voiceBtn());
-  show(box,{x:30,m:"እናት፣ 39 ሳምንት፣ ምጥ ይዟታል"});ask();
+  const hi=L("እኔ ሮቦት ሚድዋይፍ ነኝ። ትዕዛዝ ይስጡኝ፤ እፈጽማለሁ።","I am the robot midwife. Give me an order and I will carry it out.");
+  say.textContent="🤖 "+hi;
+  page(back(simTab),head(L("የወሊድ ክፍል፦ ያዙኝ","Delivery room: command me")),box,say,title,opts,voiceBtn(),langBtn(runWard));
+  show(box,{x:30,m:L("እናት፣ 39 ሳምንት፣ ምጥ ይዟታል","Mother, 39 weeks, in labour")});ask();speak(hi);
 }
 const VIDEOS=[["የአማርኛ ቪድዮዎች (ሁሉም)","language/amharic/"],["ጡት አያያዝ (አማርኛ)","video/breastfeeding-attachment-amharic/"],["የጡት ወተት መጨመር (አማርኛ)","video/increasing-your-milk-supply-amharic/"],["የጡት ጫፍ ህመም (አማርኛ)","video/what-to-do-about-nipple-pain-amharic/"],["የወሊድ ቪድዮዎች (English)","videos/childbirth/"]];
 function simTab(){
   stopSim();
-  page(head("እርስዎ የሚያዝዙት ሲሙሌሽን"),list(row("🤖 የወሊድ ክፍል፦ ያዙኝ",runWard)),
-    head("በአሻንጉሊት ማሳያ"),list(...Object.keys(DEMOS).map(n=>row("▶️ "+n,()=>runDemo(n)))),
-    head("እውነተኛ ቪድዮዎች — Global Health Media"),list(...VIDEOS.map(([n,u])=>row("🎬 "+n,()=>{const url="https://globalhealthmedia.org/"+u,tg=window.Telegram?.WebApp;tg?.initData?tg.openLink(url):window.open(url,"_blank")}))));
+  page(langBtn(simTab),head(L("እርስዎ የሚያዝዙት ሲሙሌሽን","You give the orders")),list(row(L("🤖 የወሊድ ክፍል፦ ያዙኝ","🤖 Delivery room: command me"),runWard)),
+    head(L("አኒሜሽን ማሳያ","Animated demonstrations")),list(...Object.keys(DEMOS).map(n=>row("▶️ "+dname(n),()=>runDemo(n)))),
+    head(L("እውነተኛ ቪድዮዎች — Global Health Media","Real videos — Global Health Media")),list(...VIDEOS.map(([n,u])=>row("🎬 "+n,()=>{const url="https://globalhealthmedia.org/"+u,tg=window.Telegram?.WebApp;tg?.initData?tg.openLink(url):window.open(url,"_blank")}))));
 }
 
 const TABS={home:["🏠","መነሻ",home],sim:["🤖","ሲሙሌተር",simTab],tools:["🧮","መሣሪያ",toolsTab],lib:["📚","መመሪያ",libTab],quiz:["📝","ፈተና",quizTab]};
