@@ -5,6 +5,7 @@ import json
 import logging
 import os
 import re
+import tempfile
 from datetime import date, datetime, timedelta, timezone
 
 from urllib.parse import quote_plus
@@ -571,7 +572,7 @@ def step(table, prefix, picked):
     return f"{title} ({len(picked) + 1}/{len(table)})", kb(buttons, per_row=1)
 
 
-VIDEO_WORDS = re.compile(r"ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ", re.I)
+VIDEO_WORDS = re.compile(r"አሳየኝ|አሳዩኝ|ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ", re.I)
 # ከጥያቄው ውስጥ የሚወገዱ ቃላት፤ የቀረው ርዕሱ ነው
 VIDEO_NOISE = re.compile(r"(ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ|shorts?)\S*|አሳየኝ|አሳዩኝ|አምጣልኝ|ላክልኝ|show me", re.I)
 
@@ -603,25 +604,75 @@ async def youtube(term):
         return []
 
 
+def library(topic):
+    """videos.json ውስጥ ካሉ የራስ ቪድዮዎች ርዕሱን የሚመስሉ"""
+    try:
+        with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos.json"), encoding="utf-8") as f:
+            items = json.load(f)
+        low = topic.lower()
+        return [v for v in items if any(k.strip() and k.strip().lower() in low for k in v["keys"].split(","))][:3]
+    except FileNotFoundError:
+        return []
+    except (ValueError, KeyError, TypeError, AttributeError):
+        logging.exception("videos.json is not valid")
+        return []
+
+
+PLAN = """Make a short narrated teaching animation for midwifery students about: {topic}
+Reply with JSON only:
+{{"title": "...", "scenes": [{{"heading": "...", "points": ["...", "..."], "narration": "...", "art": "mother|uterus|baby|placenta", "cm": 0}}]}}
+Rules: Amharic with English medical terms. 4 to 6 scenes in teaching order. At most 2 points per scene, each under 8 words.
+narration: 1-3 spoken Amharic sentences. cm is cervical dilatation, only for art "uterus". Follow WHO guidance. No drug doses."""
+RENDERING = asyncio.Lock()  # ነፃው ሰርቨር በአንድ ጊዜ አንድ ቪድዮ ብቻ ይችላል
+JOBS = set()
+
+
+def parse_plan(raw):
+    plan = json.loads(raw[raw.index("{"):raw.rindex("}") + 1])
+    scenes = [s for s in plan["scenes"] if isinstance(s, dict) and s.get("narration")]
+    if not scenes:
+        raise ValueError("no scenes")
+    return {"title": str(plan["title"]), "scenes": scenes[:6]}
+
+
+async def create_video(chat, topic):
+    try:
+        async with RENDERING:
+            import make_video
+            plan = parse_plan(await ask_ai([{"role": "user", "content": PLAN.format(topic=topic)}]))
+            with tempfile.TemporaryDirectory() as folder:
+                path, voiced = await make_video.build(plan, folder)
+                with open(path, "rb") as f:
+                    await chat.send_video(f, caption="🎬 " + plan["title"][:200], supports_streaming=True,
+                                          write_timeout=120, read_timeout=120)
+        text = "\n\n".join(f"**{s.get('heading', '')}**\n{s['narration']}" for s in plan["scenes"])
+        if not voiced:
+            text = "🔇 ድምፁ አሁን አልሠራም፤ ቪድዮው በጽሑፍ ብቻ ነው።\n\n" + text
+        await send(chat, text, search_links(topic + " midwifery animation"))
+    except Exception:
+        logging.exception("video creation failed")
+        await send(chat, "ይቅርታ፣ ቪድዮውን መሥራት አልቻልኩም። ከታች መፈለግ ይችላሉ።",
+                   search_links(topic + " midwifery animation"))
+
+
 async def videos(chat, topic):
     topic = topic.strip()[:100]
+    mine = library(topic)
+    if mine:
+        for v in mine:
+            await chat.send_video(v["file_id"], caption=v.get("title", ""))
+        await send(chat, "🎬 ከራስዎ ቤተ-መጽሐፍት", kb([]))
+        return
     if not topic:
         await send(chat, "የትኛውን ርዕስ? ለምሳሌ፦ /video breech delivery", kb([]), footer=False)
         return
-    if re.search(r"[\u1200-\u137F]", topic):  # አማርኛ ከሆነ ወደ እንግሊዝኛ መፈለጊያ ቃል
-        try:
-            en = await ask_ai([{"role": "user", "content":
-                                "Reply with only a short English video search phrase (max 6 words) for: " + topic}])
-            topic = en.strip().strip('"*').splitlines()[0][:80]
-        except Exception:
-            logging.warning("search phrase translation failed")
-    term = topic + " midwifery animation"
-    found = await youtube(term)
-    for title, channel, vid in found:  # እያንዳንዱ ለብቻው፤ ቴሌግራም ማጫወቻ ያሳያል
-        await chat.send_message(f"🎬 {title}\n📺 {channel}\nhttps://youtu.be/{vid}")
-    note = ("እነዚህ ቪድዮዎች በእኔ አልተረጋገጡም፤ ከመመሪያ ጋር ያመሳክሩ።" if found
-            else "ቪድዮውን ለማየት ከታች ይምረጡ። ያልተረጋገጡ ይዘቶች ሊኖሩ ይችላሉ።")
-    await send(chat, f"🔎 {topic}\n{note}", search_links(term), footer=False)
+    if JOBS:
+        await send(chat, "⏳ ሌላ ቪድዮ እየተሠራ ነው። ሲያልቅ እንደገና ይጠይቁ።", kb([]), footer=False)
+        return
+    await send(chat, f"🎬 «{topic}» ቪድዮ እየሠራሁ ነው። ጥቂት ደቂቃዎች ሊወስድ ይችላል።", footer=False)
+    job = asyncio.create_task(create_video(chat, topic))  # ቦቱ ሌሎች መልዕክቶችን መቀበል እንዲቀጥል
+    JOBS.add(job)
+    job.add_done_callback(JOBS.discard)
 
 
 async def video_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -630,6 +681,25 @@ async def video_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     context.user_data.pop("mode", None)
     await videos(update.effective_chat, " ".join(context.args))
+
+
+async def got_video(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    """ቪድዮ ሲላክ ወደ videos.json የሚገባውን መስመር ይመልሳል"""
+    msg = update.message
+    title = (msg.caption or "ርዕስ").strip()[:100]
+    line = json.dumps({"keys": title, "title": title, "file_id": msg.video.file_id}, ensure_ascii=False)
+    await msg.reply_text("ይህን መስመር በGitHub ውስጥ videos.json ላይ ይጨምሩ፦\n\n" + line)
+
+
+async def youtube_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    room, topic = update.effective_chat, " ".join(context.args).strip()[:100]
+    if not context.user_data.get("adult") or not topic:
+        await send(room, "ለምሳሌ፦ /youtube breech delivery (መጀመሪያ /menu ላይ 18+ ያረጋግጡ)", footer=False)
+        return
+    term = topic + " midwifery animation"
+    for title, channel, vid in await youtube(term):
+        await room.send_message(f"🎬 {title}\n📺 {channel}\nhttps://youtu.be/{vid}")
+    await send(room, "እነዚህ ያልተረጋገጡ ይዘቶች ናቸው፤ ከመመሪያ ጋር ያመሳክሩ።", search_links(term), footer=False)
 
 
 async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -783,7 +853,7 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def set_commands(app):
     try:
-        await app.bot.set_my_commands([("menu", "🏥 ዋና ገጽ"), ("video", "🎬 ቪድዮ ፈልግ"), ("new", "🔄 አዲስ ውይይት")])
+        await app.bot.set_my_commands([("menu", "🏥 ዋና ገጽ"), ("video", "🎬 ቪድዮ ሥራ"), ("youtube", "▶️ YouTube ፈልግ"), ("new", "🔄 አዲስ ውይይት")])
     except Exception:
         logging.warning("set commands failed")
 
@@ -800,8 +870,10 @@ def main():
            .post_init(set_commands).connect_timeout(30).read_timeout(30).write_timeout(30).build())
     app.add_handler(CommandHandler(["start", "new", "menu", "help"], new, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("video", video_command, filters=filters.ChatType.PRIVATE))
+    app.add_handler(CommandHandler("youtube", youtube_command, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("yes", yes, filters=filters.ChatType.PRIVATE))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, chat))
+    app.add_handler(MessageHandler(filters.VIDEO & filters.ChatType.PRIVATE, got_video))
     app.add_handler(CallbackQueryHandler(button))
     app.add_error_handler(on_error)
     url = os.getenv("RENDER_EXTERNAL_URL")  # Render በራሱ ይሞላዋል

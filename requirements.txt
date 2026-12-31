@@ -1,2 +1,5 @@
 python-telegram-bot[webhooks]>=21
 httpx
+edge-tts
+imageio-ffmpeg
+Pillow
