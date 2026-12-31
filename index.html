@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="am">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Midwifery Assistant</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#f2f7f7);--card:var(--tg-theme-secondary-bg-color,#fff);--tx:var(--tg-theme-text-color,#12272b);--hint:var(--tg-theme-hint-color,#6b8287);--ac:#0d8f86}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Ethiopic",sans-serif;padding:14px}
+header{background:linear-gradient(135deg,#0d8f86,#5b6ee1);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
+header h1{margin:0;font-size:20px} header p{margin:4px 0 0;font-size:13px;opacity:.9}
+h2{font-size:14px;color:var(--hint);margin:16px 2px 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;border:0;border-radius:14px;background:var(--card);color:var(--tx);padding:14px 10px;box-shadow:0 2px 8px #0001;cursor:pointer}
+.grid button b{display:block;font-size:24px;margin-bottom:4px}
+#panel{display:none}
+.box{background:var(--card);border-radius:16px;padding:16px}
+label{display:block;font-size:13px;color:var(--hint);margin:10px 0 4px}
+input,select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid #8886;background:var(--bg);color:var(--tx)}
+.go{width:100%;margin-top:14px;background:var(--ac);color:#fff;font-weight:700}
+#out{white-space:pre-line;margin-top:14px;line-height:1.6;font-weight:600}
+footer{color:#d33;opacity:.6;font-size:10px;text-align:center;margin:22px 0 6px}
+</style>
+</head>
+<body>
+<header><h1>🤱 Midwifery Assistant</h1><p>ለተማሪዎች የማስተማሪያ መሣሪያዎች</p></header>
+<main id="home"></main>
+<section id="panel">
+  <button id="back">⬅️ ተመለስ</button>
+  <h2 id="title"></h2>
+  <div class="box"><form id="form" novalidate></form><div id="out" aria-live="polite"></div></div>
+</section>
+<footer>🔴 ይህ የማስተማሪያ መሣሪያ ነው፤ የህክምና ምክር አይደለም። ሊሳሳት ይችላል።</footer>
+<script>
+const $=id=>document.getElementById(id), DAY=86400000;
+const utc=(y,m,d)=>Date.UTC(y,m-1,d);
+// የኢትዮጵያ አቆጣጠር
+function ec2gc(y,m,d){
+  const last=m<13?30:(y%4===3?6:5);
+  if(!(m>=1&&m<=13&&d>=1&&d<=last)) throw 0;
+  const ordinal=1723856+365*y+Math.floor(y/4)+30*m+d-31-1721425;
+  return (ordinal-719163)*DAY;  // 719163 = 1970-01-01
+}
+function gc2ec(t){
+  let y=new Date(t).getUTCFullYear()-8;
+  while(ec2gc(y+1,1,1)<=t) y++;
+  const n=Math.round((t-ec2gc(y,1,1))/DAY);
+  return `${n%30+1}/${Math.floor(n/30)+1}/${y}`;
+}
+const fmt=t=>{const d=new Date(t);return `${d.getUTCDate()}/${d.getUTCMonth()+1}/${d.getUTCFullYear()} (${gc2ec(t)} ኢ.አ)`};
+const today=()=>Math.floor((Date.now()+3*3600000)/DAY)*DAY;
+function lmpDate(v){
+  const p=v.cal==="ec";
+  const d=+v.d,m=+v.m,y=+v.y;
+  if(![d,m,y].every(Number.isInteger)) throw 0;
+  let t;
+  if(p) t=ec2gc(y,m,d);
+  else{t=utc(y,m,d);const x=new Date(t);if(x.getUTCDate()!==d||x.getUTCMonth()!==m-1) throw 0;}
+  const days=Math.round((today()-t)/DAY);
+  if(days<0||days>320) throw 0;
+  return {t,days};
+}
+const num=(v,lo,hi)=>{const n=parseFloat(String(v).replace(",","."));if(!(n>=lo&&n<=hi)) throw 0;return n};
+const range=(v,lo,hi,u)=>(v<lo?"⬇️ ከመደበኛው የቀነሰ":v>hi?"⬆️ ከመደበኛው የጨመረ":"✅ መደበኛ")+` (${lo}–${hi} ${u})`;
+
+const inp=(id,label)=>({id,label});
+const sel=(id,label,opts)=>({id,label,opts});
+const LMP=[sel("cal","አቆጣጠር",[["ec","ኢትዮጵያ"],["gc","ፈረንጅ"]]),inp("d","የLMP ቀን"),inp("m","ወር (በቁጥር)"),inp("y","ዓመተ ምህረት")];
+const one=(label,lo,hi,low,high,unit)=>({f:[inp("v",label+" ("+unit+")")],r:v=>{const n=num(v.v,lo,hi);return `${label}: ${n} ${unit}\n${range(n,low,high,unit)}`}});
+const score=(rows,done)=>({f:rows.map((r,i)=>sel("s"+i,r[0],r[1].map((o,j)=>[r[2]?r[2][j]:j,o]))),r:v=>done(rows.reduce((a,_,i)=>a+Number(v["s"+i]),0))});
+
+const TOOLS={
+ "የእርግዝና መሣሪያዎች":[
+  ["📅","የመውለጃ ቀን",{f:LMP,r:v=>{const{t,days}=lmpDate(v);return `EDD: ${fmt(t+280*DAY)}\nየእርግዝና ዕድሜ: ${Math.floor(days/7)} ሳምንት ከ ${days%7} ቀን`}}],
+  ["🗓","ANC ቀጠሮ",{f:LMP,r:v=>{const{t}=lmpDate(v);return [12,20,26,30,34,36,38,40].map((w,i)=>`${i+1}. ${w} ሳምንት: ${fmt(t+w*7*DAY)}`).join("\n")}}],
+  ["🤰","ውርጃ / Term",{f:[inp("v","የእርግዝና ሳምንት")],r:v=>{const w=num(v.v,1,45);return w<28?"ከ28 ሳምንት በፊት ቢቋረጥ: ውርጃ (abortion)":w<37?"Preterm":w<42?"✅ Term":"⬆️ Post-term"}}],
+  ["📐","Fundal height",{f:[inp("h","Fundal height (cm)"),inp("w","ሳምንት (24–42)")],r:v=>{const x=num(v.h,5,60)-num(v.w,24,42);return Math.abs(x)<=2?"✅ ይስማማል (±2 cm)":x>0?"⬆️ ከዕድሜው የበለጠ":"⬇️ ከዕድሜው ያነሰ"}}],
+  ["👂","FHR",one("FHR",40,260,110,160,"bpm")]],
+ "ወሊድ":[
+  ["👶","APGAR",score([["Appearance",["ሰማያዊ/ገርጣ","እጅ እግር ሰማያዊ","ሙሉ ቀይ"]],["Pulse",["የለም","<100","≥100"]],["Grimace",["የለም","ፊት ማጨማደድ","ማልቀስ/ማስነጠስ"]],["Activity",["የላላ","ትንሽ መታጠፍ","ንቁ"]],["Respiration",["የለም","ደካማ","ጥሩ ለቅሶ"]]],
+    n=>`APGAR: ${n}/10\n${n>=7?"ጥሩ (reassuring)":n>=4?"መካከለኛ ችግር":"ዝቅተኛ፣ አስቸኳይ እርዳታ"}\nResuscitation APGARን አይጠብቅም።`)],
+  ["📏","Bishop score",score([["Dilatation (cm)",["ዝግ","1-2","3-4","5+"]],["Effacement (%)",["0-30","40-50","60-70","80+"]],["Station",["-3","-2","-1 / 0","+1 / +2"]],["Consistency",["Firm","Medium","Soft"]],["Position",["Posterior","Mid","Anterior"]]],
+    n=>`Bishop: ${n}/13\n${n>=8?"Favorable":n<=6?"Unfavorable":"መካከለኛ"}`)],
+  ["🚨","PPH / Shock index",{f:[inp("l","የፈሰሰ ደም (ml)"),inp("p","Pulse"),inp("s","Systolic BP"),inp("d","Diastolic BP")],r:v=>{const l=num(v.l,0,10000),p=num(v.p,30,250),s=num(v.s,30,300),d=num(v.d,10,200),si=p/s;const bad=p>100||si>1||s<100||d<60;return `Shock index: ${si.toFixed(2)}\n${l>=500||(l>=300&&bad)?"🚨 የPPH መስፈርት ያሟላል፦ እርዳታ ጥራ":"መስፈርቱ አልደረሰም፤ ክትትል ቀጥል"} (WHO 2025)`}}],
+  ["💧","IV drip rate",{f:[inp("v","መጠን (ml)"),inp("h","ሰዓት"),inp("f","Drop factor (gtt/ml)")],r:v=>{const m=num(v.v,1,10000),h=num(v.h,.1,72),f=num(v.f,1,100);return `${Math.round(m*f/(h*60))} drops/min\n${Math.round(m/h)} ml/ሰዓት`}}]],
+ "Lab እና Vitals (እናት)":[
+  ["🩸","Hb",{f:[inp("v","Hb (g/dL)"),sel("t","Trimester",[[1,"1ኛ"],[2,"2ኛ"],[3,"3ኛ"]])],r:v=>{const h=num(v.v,2,25),c=v.t=="2"?10.5:11;return h>=c?`✅ anaemia የለም (cut-off ${c})`:`⬇️ anaemia: ${h<7?"severe":h<10?"moderate":"mild"} (cut-off ${c})`}}],
+  ["🍬","Glucose",{f:[sel("k","አይነት",[["f","Fasting"],["1","OGTT 1 ሰዓት"],["2","OGTT 2 ሰዓት"]]),inp("v","Glucose (mg/dL)")],r:v=>{const g=num(v.v,35,1000);if(g<70)return "⬇️ hypoglycaemia";const[a,o]={f:[92,126],1:[180,Infinity],2:[153,200]}[v.k];return g>=o?"⬆️⬆️ diabetes in pregnancy ደረጃ":g>=a?"⬆️ GDM መስፈርት ያሟላል":`✅ ከGDM cut-off (${a}) በታች`}}],
+  ["💓","BP / MAP",{f:[inp("s","Systolic"),inp("d","Diastolic")],r:v=>{const s=num(v.s,40,300),d=num(v.d,20,200);if(d>=s)throw 0;return (s>=160||d>=110?"⬆️⬆️ Severe hypertension":s>=140||d>=90?"⬆️ Hypertension":s<90||d<60?"⬇️ ዝቅተኛ":"✅ ከ140/90 በታች")+`\nMAP: ${Math.round((s+2*d)/3)} mmHg`}}],
+  ["❤️","Pulse",one("Pulse",20,250,60,100,"/ደቂቃ")],
+  ["🌡","ሙቀት",one("ሙቀት",25,45,36,37.9,"°C")],
+  ["🫁","RR",one("RR",4,80,12,20,"/ደቂቃ")],
+  ["🧫","Platelet",one("Platelet",1,2000,150,450,"×10³/µL")],
+  ["💪","MUAC",{f:[inp("v","MUAC (cm)")],r:v=>num(v.v,10,60)<23?"⬇️ የምግብ እጥረት ምልክት (<23)":"✅ 23 cm እና በላይ"}],
+  ["⚖️","BMI",{f:[inp("w","ክብደት (kg) - ከእርግዝና በፊት"),inp("h","ቁመት (cm)")],r:v=>{const b=num(v.w,20,300)/(num(v.h,100,230)/100)**2;const i=b<18.5?0:b<25?1:b<30?2:3;return `BMI: ${b.toFixed(1)} (${["ዝቅተኛ","መደበኛ","ከመጠን በላይ","Obesity"][i]})\nየሚመከር ጭማሪ: ${["12.5–18","11.5–16","7–11.5","5–9"][i]} kg`}}]],
+ "ህፃን":[
+  ["🌡","የህፃን ሙቀት",{f:[inp("v","ሙቀት (°C)")],r:v=>{const t=num(v.v,25,45);return t>37.5?"⬆️ ከፍ ያለ":t>=36.5?"✅ መደበኛ":t>=36?"⬇️ mild hypothermia":t>=32?"⬇️ moderate hypothermia":"⬇️ severe hypothermia"}}],
+  ["🫁","የህፃን RR",one("RR",5,150,30,60,"/ደቂቃ")],
+  ["❤️","የህፃን HR",one("HR",20,300,100,160,"/ደቂቃ")],
+  ["🍬","የህፃን Glucose",{f:[inp("v","Glucose (mg/dL)")],r:v=>num(v.v,20,600)<45?"⬇️ hypoglycaemia (<45)":"✅ 45 mg/dL እና በላይ"}],
+  ["🍼","የልደት ክብደት",{f:[inp("v","ክብደት (g)")],r:v=>{const w=num(v.v,300,7000);return w<1000?"Extremely low":w<1500?"Very low":w<2500?"Low birth weight":w<4000?"✅ መደበኛ":"⬆️ Macrosomia"}}]]
+};
+
+function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function show(home){$("home").style.display=home?"":"none";$("panel").style.display=home?"none":"block";window.scrollTo(0,0)}
+function open_(icon,name,tool){
+  $("title").textContent=icon+" "+name;$("out").textContent="";
+  const form=$("form");form.replaceChildren();
+  for(const f of tool.f){
+    const c=f.opts?el("select",{name:f.id},...f.opts.map(([v,t])=>el("option",{value:v,textContent:t}))):el("input",{name:f.id,inputMode:"decimal",autocomplete:"off"});
+    form.append(el("label",{},f.label,c));
+  }
+  form.append(el("button",{className:"go",textContent:"አስላ"}));
+  form.oninput=()=>$("out").textContent="";
+  form.onsubmit=e=>{e.preventDefault();
+    try{$("out").textContent=tool.r(Object.fromEntries(new FormData(form)))}
+    catch{$("out").textContent="⚠️ ያስገቡትን ዋጋ ያረጋግጡ።"}};
+  show(false);
+}
+for(const[group,list]of Object.entries(TOOLS)){
+  $("home").append(el("h2",{textContent:group}),el("div",{className:"grid"},...list.map(([i,n,t])=>el("button",{onclick:()=>open_(i,n,t)},el("b",{textContent:i}),n))));
+}
+$("back").onclick=()=>show(true);
+window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
+</script>
+</body>
+</html>
