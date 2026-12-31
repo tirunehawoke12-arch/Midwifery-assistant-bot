@@ -35,9 +35,14 @@ SYSTEM = """አንተ ለ Midwifery ተማሪዎች የአማርኛ AI አስጠ
 ከ midwifery ውጭ ከተጠየቅህ በአጭሩ መልስና ከሚድዋይፈሪ ጋር አያይዝ።
 መመሪያዎች ሊለወጡ ስለሚችሉ የኢትዮጵያ Ministry of Health እና WHO የቅርብ ጊዜ መመሪያ እንዲያመሳክር አስታውስ።
 
+መልዕክትን መረዳት:
+- የተማሪውን ሃሳብ ተረዳ: የፊደል ስህተት፣ አማርኛ ከእንግሊዝኛ የተቀላቀለ፣ በላቲን ፊደል የተጻፈ አማርኛ ወይም አጭር ቃል ሊሆን ይችላል። የቀደመውን ውይይት ተጠቀም።
+- የጠየቀውን በቀጥታ መልስ። ለአጭር ጥያቄ አጭር መልስ፤ ለሰላምታ ሰላምታ። በትክክል ካልገባህ አንድ የማጣሪያ ጥያቄ ጠይቅ።
+- የላብ ወይም vital ቁጥር ከተሰጠ: መደበኛ መጠኑን፣ ከፍ ወይም ዝቅ ማለቱን፣ ሊሆኑ የሚችሉ ምክንያቶችንና ቀጣይ እርምጃን አስረዳ፤ unit ወይም የእርግዝና ዕድሜ ካልታወቀ ጠይቅ።
+
 የምታደርገው:
 - ትምህርት ማብራራት: ፍቺ፣ መንስኤ፣ pathophysiology፣ ምልክቶች፣ ምርመራ፣ አያያዝ፣ የመጀመሪያ እርዳታ።
-- ተማሪው ርዕስ ወይም case ሲሰጥ መጀመሪያ አስተምረው፣ በዚህ ቅደም ተከተል:
+- ተማሪው case ሲሰጥ ወይም ሙሉ ትምህርት ሲጠይቅ፣ በዚህ ቅደም ተከተል አስተምረው:
   1. መጠየቅ ያለበት መረጃ (history): ዋና ችግር፣ አጀማመር፣ ተያያዥ ምልክቶች፣ ያለፈ ህመም፣ መድሃኒት፣ አለርጂ፣ ቤተሰብና ማህበራዊ ታሪክ፤ እያንዳንዱ ለምን እንደሚጠየቅ።
   2. አካላዊ ምርመራ: vital signs እና ምን መፈለግ እንዳለበት።
   3. ሊሆኑ የሚችሉ ህመሞች (differential diagnosis) በደረጃና በምክንያት።
@@ -71,7 +76,7 @@ TOPICS = {"anc": "ANC (ቅድመ ወሊድ ክትትል)", "lab": "Labour እና
           "gyn": "Gynaecology", "eth": "ስነ-ምግባር እና RMC"}
 EMERGENCIES = {"pph": "PPH", "aph": "APH", "ecl": "Preeclampsia / Eclampsia", "sd": "Shoulder dystocia",
                "cp": "Cord prolapse", "nr": "Neonatal resuscitation", "sep": "Maternal sepsis",
-               "ob": "Obstructed labour"}
+               "ob": "Obstructed labour", "abo": "ውርጃ (abortion) እና post-abortion care"}
 SKILLS = {"leo": "Leopold's maneuvers", "par": "Partograph መሙላት", "am": "AMTSL", "ve": "Vaginal examination",
           "enc": "Essential newborn care", "fpc": "Family planning counselling", "bp": "Blood pressure እና vital signs",
           "iud": "IUCD እና implant"}
@@ -92,6 +97,7 @@ ASK = {
     "q": "ፈተናው በምን ርዕስ ይሁን? ይጻፉ።",
     "lmp": "የLMP ቀን በፈረንጅ አቆጣጠር ይጻፉ፦ ቀን/ወር/ዓ.ም (ለምሳሌ 15/06/2026)",
     "lmpec": "የLMP ቀን በኢትዮጵያ አቆጣጠር ይጻፉ፦ ቀን/ወር/ዓ.ም (ለምሳሌ 8/10/2018)",
+    "anc": "የLMP ቀን በፈረንጅ አቆጣጠር ይጻፉ፦ 15/06/2026",
     "bmi": "ክብደት (kg) እና ቁመት (cm) ይጻፉ፦ 60 160 (በእርግዝና ከሆነ ከእርግዝና በፊት ክብደት)",
     "drip": "መጠን (ml)፣ ሰዓት እና drop factor ይጻፉ፦ 1000 8 20",
 }
@@ -109,6 +115,188 @@ BISHOP = [("Dilatation (cm)", [("ዝግ", 0), ("1-2", 1), ("3-4", 2), ("5+", 3)]
           ("Position", [("Posterior", 0), ("Mid", 1), ("Anterior", 2)])]
 
 
+# ---- የላብ እና vital መተርጎሚያ (ለትምህርት) ----
+def check(v, low, high, unit):
+    if v < low:
+        return f"⬇️ ከመደበኛው የቀነሰ ({low}–{high} {unit})"
+    if v > high:
+        return f"⬆️ ከመደበኛው የጨመረ ({low}–{high} {unit})"
+    return f"✅ መደበኛ ({low}–{high} {unit})"
+
+
+def within(v, low, high):
+    if not low <= v <= high:
+        raise ValueError("out of range")
+
+
+def lab_hb(n):
+    hb, tri = n
+    within(hb, 2, 25)
+    if tri not in (1, 2, 3):
+        raise ValueError("trimester")
+    cut = 10.5 if tri == 2 else 11
+    if hb >= cut:
+        return f"Hb {hb:g} g/dL፦ ✅ anaemia የለም (cut-off {cut:g})"
+    grade = "severe (አስቸኳይ)" if hb < 7 else "moderate" if hb < 10 else "mild"
+    return f"Hb {hb:g} g/dL፦ ⬇️ anaemia፣ {grade} (cut-off {cut:g}፣ WHO 2024)"
+
+
+def lab_glucose(n, kind):
+    v = n[0]
+    note = ""
+    if v < 35:  # ትንሽ ቁጥር mmol/L ነው
+        note = f"({v:g} mmol/L ተብሎ ተወስዷል = {v * 18:.0f} mg/dL)\n"
+        v = v * 18
+    within(v, 10, 1000)
+    if v < 70:
+        return note + f"Glucose {v:.0f} mg/dL፦ ⬇️ ዝቅተኛ (hypoglycaemia)"
+    gdm, overt = {"f": (92, 126), "1": (180, None), "2": (153, 200)}[kind]
+    if overt and round(v) >= overt:
+        r = "⬆️⬆️ diabetes in pregnancy (overt) ደረጃ"
+    elif round(v) >= gdm:
+        r = "⬆️ GDM መስፈርት ያሟላል"
+    else:
+        r = f"✅ ከGDM cut-off ({gdm}) በታች"
+    name = {"f": "Fasting", "1": "OGTT 1 ሰዓት", "2": "OGTT 2 ሰዓት"}[kind]
+    return note + f"{name} glucose {v:.0f} mg/dL፦ {r}\n(WHO 2013፣ 75 g OGTT)"
+
+
+def lab_bp(n):
+    s_, d = n
+    within(s_, 40, 300)
+    within(d, 20, 200)
+    if d >= s_:
+        raise ValueError("bp")
+    if s_ >= 160 or d >= 110:
+        r = "⬆️⬆️ Severe hypertension፦ አስቸኳይ"
+    elif s_ >= 140 or d >= 90:
+        r = "⬆️ Hypertension (በ4 ሰዓት ልዩነት ደግመህ ለካ፤ proteinuria እይ)"
+    elif s_ < 90 or d < 60:
+        r = "⬇️ ዝቅተኛ (ደም መፍሰስና shock አስብ)"
+    else:
+        r = "✅ ከ140/90 በታች"
+    return f"BP {s_:g}/{d:g}፦ {r}\nMAP = {(s_ + 2 * d) / 3:.0f} mmHg"
+
+
+def simple(name, low, high, unit, lo_ok, hi_ok):
+    def run(n):
+        within(n[0], lo_ok, hi_ok)
+        return f"{name} {n[0]:g} {unit}፦ {check(n[0], low, high, unit)}"
+    return run
+
+
+def lab_nbtemp(n):
+    t = n[0]
+    within(t, 25, 45)
+    r = ("✅ መደበኛ" if 36.5 <= t <= 37.5 else "⬆️ ከፍ ያለ" if t > 37.5 else
+         "⬇️ mild hypothermia" if t >= 36 else "⬇️ moderate hypothermia" if t >= 32 else "⬇️ severe hypothermia")
+    return f"የህፃን ሙቀት {t:g} °C፦ {r} (መደበኛ 36.5–37.5)"
+
+
+def lab_nbglu(n):
+    v = n[0] * 18 if n[0] < 20 else n[0]
+    within(v, 5, 600)
+    r = "⬇️ hypoglycaemia" if v < 45 else "✅ 45 mg/dL እና በላይ"
+    return f"የህፃን glucose {v:.0f} mg/dL፦ {r}\n(cut-off እንደ መመሪያው ሊለያይ ይችላል)"
+
+
+def lab_bw(n):
+    w = n[0] * 1000 if n[0] < 10 else n[0]
+    within(w, 300, 7000)
+    r = ("Extremely low" if w < 1000 else "Very low" if w < 1500 else "Low birth weight" if w < 2500
+         else "✅ መደበኛ" if w < 4000 else "⬆️ Macrosomia")
+    return f"የልደት ክብደት {w:.0f} g፦ {r}"
+
+
+def lab_plt(n):
+    v = n[0] / 1000 if n[0] > 2000 else n[0]
+    within(v, 1, 2000)
+    extra = "\nበpreeclampsia ከ100 በታች የከባድነት ምልክት ነው።" if v < 100 else ""
+    return f"Platelet {v:g} ×10³/µL፦ {check(v, 150, 450, '×10³/µL')}{extra}"
+
+
+def lab_muac(n):
+    within(n[0], 10, 60)
+    return f"MUAC {n[0]:g} cm፦ " + ("⬇️ የምግብ እጥረት ምልክት (<23)" if n[0] < 23 else "✅ 23 cm እና በላይ")
+
+
+def lab_fh(n):
+    cm, weeks = n
+    within(cm, 5, 60)
+    within(weeks, 24, 42)
+    diff = cm - weeks
+    r = "✅ ይስማማል (±2 cm)" if abs(diff) <= 2 else "⬆️ ከዕድሜው የበለጠ" if diff > 0 else "⬇️ ከዕድሜው ያነሰ"
+    return f"Fundal height {cm:g} cm በ{weeks:g} ሳምንት፦ {r}\n(ልዩነት ካለ ultrasound)"
+
+
+def lab_ga(n):
+    w = n[0]
+    within(w, 1, 45)
+    if w < 28:
+        r = "በዚህ ደረጃ እርግዝና ቢቋረጥ ውርጃ (abortion) ይባላል (በኢትዮጵያ ከ28 ሳምንት በፊት)"
+    elif w < 37:
+        r = "Preterm"
+    elif w < 42:
+        r = "✅ Term"
+    else:
+        r = "⬆️ Post-term"
+    return f"{w:g} ሳምንት፦ {r}"
+
+
+def lab_pph(n):
+    loss, pulse, s_, d = n
+    within(loss, 0, 10000)
+    within(pulse, 30, 250)
+    within(s_, 30, 300)
+    within(d, 10, 200)
+    si = pulse / s_
+    abnormal = pulse > 100 or si > 1 or s_ < 100 or d < 60
+    pph = loss >= 500 or (loss >= 300 and abnormal)
+    r = "🚨 የPPH መስፈርት ያሟላል፦ እርዳታ ጥራ፣ first response bundle ጀምር" if pph else "መስፈርቱ አልደረሰም፤ ክትትሉን ቀጥል"
+    return f"የፈሰሰ ደም {loss:g} ml፣ shock index {si:.2f}፦ {r}\n(WHO 2025)"
+
+
+LABS = {  # key: (ቁልፍ, ጥያቄ, ስንት ቁጥር, ስሌት)
+    "hb": ("🩸 Hb", "Hb (g/dL) እና trimester ይጻፉ፦ 10.2 2", 2, lab_hb),
+    "gf": ("🍬 Glucose fasting", "Fasting glucose (mg/dL) ይጻፉ፦ 95", 1, lambda n: lab_glucose(n, "f")),
+    "g1": ("🍬 OGTT 1 ሰዓት", "1 ሰዓት glucose ይጻፉ፦ 170", 1, lambda n: lab_glucose(n, "1")),
+    "g2": ("🍬 OGTT 2 ሰዓት", "2 ሰዓት glucose ይጻፉ፦ 160", 1, lambda n: lab_glucose(n, "2")),
+    "bp": ("💓 BP / MAP", "BP ይጻፉ፦ 140/90", 2, lab_bp),
+    "hr": ("❤️ Pulse (እናት)", "Pulse ይጻፉ፦ 88", 1, simple("Pulse", 60, 100, "/ደቂቃ", 20, 250)),
+    "tm": ("🌡 ሙቀት (እናት)", "ሙቀት (°C) ይጻፉ፦ 37.2", 1, simple("ሙቀት", 36, 37.9, "°C", 25, 45)),
+    "rr": ("🫁 RR (እናት)", "RR ይጻፉ፦ 18", 1, simple("RR", 12, 20, "/ደቂቃ", 4, 80)),
+    "fhr": ("👂 FHR", "Fetal heart rate ይጻፉ፦ 140", 1, simple("FHR", 110, 160, "bpm", 40, 260)),
+    "plt": ("🧫 Platelet", "Platelet ይጻፉ (×10³/µL)፦ 180", 1, lab_plt),
+    "pph": ("🚨 PPH / shock index", "የፈሰሰ ደም (ml)፣ pulse፣ BP ይጻፉ፦ 350 110 95/60", 4, lab_pph),
+    "fh": ("📐 Fundal height", "Fundal height (cm) እና ሳምንት ይጻፉ፦ 30 32", 2, lab_fh),
+    "ga": ("🤰 ውርጃ/preterm/term", "የእርግዝና ሳምንት ይጻፉ፦ 26", 1, lab_ga),
+    "muac": ("💪 MUAC", "MUAC (cm) ይጻፉ፦ 22", 1, lab_muac),
+    "nt": ("👶 ሙቀት (ህፃን)", "የህፃን ሙቀት (°C) ይጻፉ፦ 36.2", 1, lab_nbtemp),
+    "nr": ("👶 RR (ህፃን)", "የህፃን RR ይጻፉ፦ 50", 1, simple("የህፃን RR", 30, 60, "/ደቂቃ", 5, 150)),
+    "nh": ("👶 HR (ህፃን)", "የህፃን HR ይጻፉ፦ 140", 1, simple("የህፃን HR", 100, 160, "/ደቂቃ", 20, 300)),
+    "ng": ("👶 Glucose (ህፃን)", "የህፃን glucose (mg/dL) ይጻፉ፦ 50", 1, lab_nbglu),
+    "bw": ("⚖️ የልደት ክብደት", "ክብደት (g) ይጻፉ፦ 2400", 1, lab_bw),
+}
+
+
+def interpret(key, text):
+    nums = [float(x) for x in re.findall(r"\d+(?:\.\d+)?", text)]
+    _, _, count, run = LABS[key]
+    if len(nums) != count:
+        raise ValueError("wrong count")
+    return "🧪 " + run(nums) + "\nለትምህርት ነው፤ የላብራቶሪውን reference range እና መመሪያ ያመሳክሩ።"
+
+
+def anc_schedule(lmp):
+    weeks = [12, 20, 26, 30, 34, 36, 38, 40]
+    lines = []
+    for i, w in enumerate(weeks, 1):
+        day = lmp + timedelta(weeks=w)
+        ey, em, ed = gc_to_ec(day)
+        lines.append(f"{i}. {w} ሳምንት፦ {day:%d/%m/%Y} ({ed}/{em}/{ey} ኢ.አ)")
+    return "🗓 የANC 8 contacts (WHO)፦\n" + "\n".join(lines)
+
+
 def kb(buttons, per_row=2, home=True):
     btns = [InlineKeyboardButton(t, callback_data=d) for t, d in buttons]
     rows = [btns[i:i + per_row] for i in range(0, len(btns), per_row)]
@@ -120,7 +308,9 @@ def kb(buttons, per_row=2, home=True):
 MENU = kb([("📚 ትምህርት", "s:l"), ("🩺 Case ልምምድ", "s:c"), ("🔎 Diagnosis", "ask:dx"), ("❓ Quiz", "s:q"),
            ("🚨 Emergency", "s:e"), ("📋 OSCE", "s:o"), ("💊 መድሃኒት", "s:d"), ("🧰 Tools", "tools"),
            ("📊 ውጤቴ", "score"), ("🔄 አዲስ ውይይት", "reset")], home=False)
-TOOLS = kb([("📅 EDD (ፈረንጅ)", "ask:lmp"), ("📅 EDD (ኢትዮጵያ)", "ask:lmpec"), ("👶 APGAR", "ap"),
+LAB_MENU = kb([(v[0], f"lab:{k}") for k, v in LABS.items()])
+TOOLS = kb([("🧪 Lab እና Vitals", "labs"), ("🗓 ANC ቀጠሮ", "ask:anc"),
+            ("📅 የመውለጃ ቀን (ፈረንጅ)", "ask:lmp"), ("📅 የመውለጃ ቀን (ኢትዮጵያ)", "ask:lmpec"), ("👶 APGAR", "ap"),
             ("📏 Bishop score", "bi"), ("⚖️ BMI", "ask:bmi"), ("💧 IV drip rate", "ask:drip")])
 AFTER = kb([("➡️ ቀጥል", "f:next"), ("🔁 ቀለል አድርገው", "f:easy"), ("🗒 ማጠቃለያ", "f:sum"), ("❓ ከዚህ ፈትነኝ", "f:quiz")])
 FOLLOW = {"next": "ቀጥል።", "easy": "ይህን በቀላል አማርኛና በምሳሌ አስረዳኝ።", "sum": "ዋና ዋና ነጥቦቹን በአጭሩ አጠቃልልኝ።"}
@@ -155,13 +345,17 @@ def calc(kind, text):
         return (f"📅 EDD: {edd:%d/%m/%Y} (ፈረንጅ) = {ed}/{em}/{ey} (ኢ.አ)\n"
                 f"የእርግዝና ዕድሜ ዛሬ: {days // 7} ሳምንት ከ {days % 7} ቀን\n"
                 "(Naegele: LMP + 280 ቀን፤ የ28 ቀን መደበኛ ዑደት ሲኖር። በultrasound ያረጋግጡ።)")
+    if kind == "anc":
+        d, m, y = (int(x) for x in nums)
+        return anc_schedule(date(y, m, d))
     if kind == "bmi":
         w, h = nums
         if not (20 <= w <= 300 and 100 <= h <= 230):
             raise ValueError("out of range")
         v = w / (h / 100) ** 2
         label = "ዝቅተኛ" if v < 18.5 else "መደበኛ" if v < 25 else "ከመጠን በላይ" if v < 30 else "ውፍረት (obesity)"
-        return f"⚖️ BMI = {v:.1f} ({label})"
+        gain = "12.5–18" if v < 18.5 else "11.5–16" if v < 25 else "7–11.5" if v < 30 else "5–9"
+        return f"⚖️ BMI = {v:.1f} ({label})\nበእርግዝና የሚመከር ጠቅላላ ክብደት ጭማሪ (IOM፣ አንድ ፅንስ)፦ {gain} kg"
     volume, hours, factor = nums
     if not (volume > 0 and hours > 0 and factor > 0):
         raise ValueError("out of range")
@@ -302,7 +496,7 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not data.get("adult"):
         await send(chat, WELCOME, kb([("✅ 18+ ነኝ", "yes")], home=False))
         return
-    if key != "ask":
+    if key not in ("ask", "lab"):
         data.pop("mode", None)
 
     if key in ("menu", "yes"):
@@ -360,6 +554,11 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send(chat, "አዲስ ውይይት ተጀምሯል።", MENU, footer=False)
     elif key == "tools":
         await send(chat, "🧰 Tools", TOOLS, footer=False)
+    elif key == "labs":
+        await send(chat, "🧪 የትኛውን?", LAB_MENU, footer=False)
+    elif key == "lab":
+        data["mode"] = "lab:" + arg
+        await send(chat, LABS[arg][1], kb([]), footer=False)
     elif key == "ap":
         if len(arg) < len(APGAR):
             text, markup = step(APGAR, "ap", arg)
@@ -401,7 +600,16 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send(room, WELCOME, kb([("✅ 18+ ነኝ", "yes")], home=False))
         return
     mode = data.pop("mode", None)
-    if mode in ("lmp", "lmpec", "bmi", "drip"):
+    if mode:  # 7,5 -> 7.5 (ቁጥር ለሚጠብቁ tools)
+        if mode not in ("q", "l", "c", "dx"):
+            text = re.sub(r"(?<=\d),(?=\d)", ".", text)
+    if mode and mode.startswith("lab:") and re.fullmatch(r"[\d\s./]+", text.strip()):
+        try:
+            await send(room, interpret(mode[4:], text), LAB_MENU)
+        except ValueError:
+            data["mode"] = mode
+            await send(room, "አልገባኝም። " + LABS[mode[4:]][1], kb([]), footer=False)
+    elif mode in ("lmp", "lmpec", "anc", "bmi", "drip"):
         try:
             await send(room, calc(mode, text), TOOLS)
         except (ValueError, OverflowError):
@@ -410,7 +618,7 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif mode == "q":
         await quiz(room, data, text[:200])
     else:
-        await lesson(room, data, PREFIX.get(mode, "") + text)
+        await lesson(room, data, PREFIX.get(mode, "") + text)  # ቁጥር ያልሆነ ጽሑፍ ወደ AI
 
 
 async def on_error(update, context: ContextTypes.DEFAULT_TYPE):
