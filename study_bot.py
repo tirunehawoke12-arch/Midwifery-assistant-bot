@@ -7,6 +7,8 @@ import os
 import re
 from datetime import date, datetime, timedelta, timezone
 
+from urllib.parse import quote_plus
+
 import httpx
 from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.constants import ChatAction, ParseMode
@@ -460,7 +462,7 @@ def screen(path):
     if name == "t":
         dept, i = arg.split(".")
         title, topics = DEPTS[dept]
-        items = [(v[0], f"do:{k}.{dept}.{i}") for k, v in ACTIONS.items()] + [("📝 ፈተና", f"do:q.{dept}.{i}")]
+        items = [(v[0], f"do:{k}.{dept}.{i}") for k, v in ACTIONS.items()] + [("📝 ፈተና", f"do:q.{dept}.{i}"), ("🎬 ቪድዮ", f"vid:{dept}.{i}")]
         return f"{title} › {topics[int(i)]}\n\nምን ይፈልጋሉ?", nav_kb(items, 2, f"n:d.{dept}")
     if name == "ph":
         page, size = int(arg), 8
@@ -569,6 +571,67 @@ def step(table, prefix, picked):
     return f"{title} ({len(picked) + 1}/{len(table)})", kb(buttons, per_row=1)
 
 
+VIDEO_WORDS = re.compile(r"ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ", re.I)
+# ከጥያቄው ውስጥ የሚወገዱ ቃላት፤ የቀረው ርዕሱ ነው
+VIDEO_NOISE = re.compile(r"(ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ|shorts?)\S*|አሳየኝ|አሳዩኝ|አምጣልኝ|ላክልኝ|show me", re.I)
+
+
+def search_links(term):
+    q = quote_plus(term)
+    return InlineKeyboardMarkup([
+        [InlineKeyboardButton("▶️ YouTube Shorts", url=f"https://www.youtube.com/results?search_query={q}+shorts")],
+        [InlineKeyboardButton("🎵 TikTok", url=f"https://www.tiktok.com/search?q={q}")],
+        [InlineKeyboardButton("🏠 ዋና ገጽ", callback_data="menu")]])
+
+
+async def youtube(term):
+    """አጫጭር ቪድዮዎች (ከ4 ደቂቃ በታች)፤ ቁልፍ ከሌለ ባዶ"""
+    key = os.getenv("YOUTUBE_API_KEY")
+    if not key:
+        return []
+    params = {"part": "snippet", "q": term, "type": "video", "videoDuration": "short",
+              "safeSearch": "strict", "maxResults": 3}
+    try:
+        async with httpx.AsyncClient(timeout=20) as client:
+            r = await client.get("https://www.googleapis.com/youtube/v3/search",
+                                 params=params, headers={"X-goog-api-key": key})
+            r.raise_for_status()
+            items = r.json().get("items", [])
+        return [(i["snippet"]["title"], i["snippet"]["channelTitle"], i["id"]["videoId"]) for i in items]
+    except Exception:
+        logging.exception("YouTube search failed")
+        return []
+
+
+async def videos(chat, topic):
+    topic = topic.strip()[:100]
+    if not topic:
+        await send(chat, "የትኛውን ርዕስ? ለምሳሌ፦ /video breech delivery", kb([]), footer=False)
+        return
+    if re.search(r"[\u1200-\u137F]", topic):  # አማርኛ ከሆነ ወደ እንግሊዝኛ መፈለጊያ ቃል
+        try:
+            en = await ask_ai([{"role": "user", "content":
+                                "Reply with only a short English video search phrase (max 6 words) for: " + topic}])
+            topic = en.strip().strip('"*').splitlines()[0][:80]
+        except Exception:
+            logging.warning("search phrase translation failed")
+    term = topic + " midwifery animation"
+    found = await youtube(term)
+    for title, channel, vid in found:  # እያንዳንዱ ለብቻው፤ ቴሌግራም ማጫወቻ ያሳያል
+        await chat.send_message(f"🎬 {title}\n📺 {channel}\nhttps://youtu.be/{vid}")
+    note = ("እነዚህ ቪድዮዎች በእኔ አልተረጋገጡም፤ ከመመሪያ ጋር ያመሳክሩ።" if found
+            else "ቪድዮውን ለማየት ከታች ይምረጡ። ያልተረጋገጡ ይዘቶች ሊኖሩ ይችላሉ።")
+    await send(chat, f"🔎 {topic}\n{note}", search_links(term), footer=False)
+
+
+async def video_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    if not context.user_data.get("adult"):
+        await send(update.effective_chat, WELCOME, kb([("✅ 18+ ነኝ", "yes")], home=False))
+        return
+    context.user_data.pop("mode", None)
+    await videos(update.effective_chat, " ".join(context.args))
+
+
 async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     query, chat, data = update.callback_query, update.effective_chat, context.user_data
     try:
@@ -587,6 +650,9 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if key in ("menu", "yes"):
         data.pop("expert", None)
         await send(chat, HOME_TEXT, home_kb(), footer=False)
+    elif key == "vid":
+        dept, i = arg.split(".")
+        await videos(chat, DEPTS[dept][1][int(i)])
     elif key == "n":
         if arg == "home":
             data.pop("expert", None)
@@ -691,6 +757,9 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send(room, WELCOME, kb([("✅ 18+ ነኝ", "yes")], home=False))
         return
     mode = data.pop("mode", None)
+    if not mode and len(text) < 120 and VIDEO_WORDS.search(text):
+        await videos(room, VIDEO_NOISE.sub(" ", text))
+        return
     if mode:  # 7,5 -> 7.5 (ቁጥር ለሚጠብቁ tools)
         if mode not in ("q", "l", "c", "dx"):
             text = re.sub(r"(?<=\d),(?=\d)", ".", text)
@@ -714,7 +783,7 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 async def set_commands(app):
     try:
-        await app.bot.set_my_commands([("menu", "🏥 ዋና ገጽ"), ("new", "🔄 አዲስ ውይይት")])
+        await app.bot.set_my_commands([("menu", "🏥 ዋና ገጽ"), ("video", "🎬 ቪድዮ ፈልግ"), ("new", "🔄 አዲስ ውይይት")])
     except Exception:
         logging.warning("set commands failed")
 
@@ -730,6 +799,7 @@ def main():
     app = (Application.builder().token(os.environ["TELEGRAM_TOKEN"])
            .post_init(set_commands).connect_timeout(30).read_timeout(30).write_timeout(30).build())
     app.add_handler(CommandHandler(["start", "new", "menu", "help"], new, filters=filters.ChatType.PRIVATE))
+    app.add_handler(CommandHandler("video", video_command, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("yes", yes, filters=filters.ChatType.PRIVATE))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, chat))
     app.add_handler(CallbackQueryHandler(button))
