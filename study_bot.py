@@ -74,26 +74,6 @@ WELCOME = ("ሰላም! ይህ ለ Midwifery ተማሪዎች ማስተማሪያ �
            "የእውነተኛ ታካሚ መረጃ አይጻፉ።\n"
            "ለመቀጠል ዕድሜዎ 18 ወይም ከዚያ በላይ መሆኑን ያረጋግጡ።")
 
-TOPICS = {"anc": "ANC (ቅድመ ወሊድ ክትትል)", "lab": "Labour እና delivery", "pnc": "PNC (ድህረ ወሊድ)",
-          "nb": "Newborn care", "fp": "Family planning", "an": "Anatomy እና physiology",
-          "gyn": "Gynaecology", "eth": "ስነ-ምግባር እና RMC"}
-EMERGENCIES = {"pph": "PPH", "aph": "APH", "ecl": "Preeclampsia / Eclampsia", "sd": "Shoulder dystocia",
-               "cp": "Cord prolapse", "nr": "Neonatal resuscitation", "sep": "Maternal sepsis",
-               "ob": "Obstructed labour", "abo": "ውርጃ (abortion) እና post-abortion care"}
-SKILLS = {"leo": "Leopold's maneuvers", "par": "Partograph መሙላት", "am": "AMTSL", "ve": "Vaginal examination",
-          "enc": "Essential newborn care", "fpc": "Family planning counselling", "bp": "Blood pressure እና vital signs",
-          "iud": "IUCD እና implant"}
-DRUGS = {"ut": "Uterotonics", "mg": "Magnesium sulfate", "ah": "በእርግዝና የደም ግፊት መድሃኒቶች",
-         "ab": "በእርግዝና antibiotics", "con": "Contraceptives", "sup": "Iron, folic acid እና ክትባቶች"}
-
-# ምድብ: (ዝርዝር, ለAI የሚላከው ጥያቄ)
-SECTIONS = {
-    "l": (TOPICS, "ስለ {} አስተምረኝ። የመጀመሪያውን ክፍል ብቻ አስተምረኝ።"),
-    "c": (TOPICS, "ልለማመድ፦ በ{} ላይ ምናባዊ ታካሚ አቅርብ። ዋና ችግሯን ብቻ ንገረኝና history እንድጠይቅ ጠብቅ።"),
-    "e": (EMERGENCIES, "{}: መለያ ምልክቶች፣ አስቸኳይ እርምጃዎችን በቅደም ተከተል፣ ሪፈር መቼ እንደሚደረግ አስተምረኝ።"),
-    "o": (SKILLS, "ለ {} የ OSCE checklist በደረጃ አቅርብ፤ ወሳኝ ደረጃዎችን ለይ።"),
-    "d": (DRUGS, "ለትምህርት: {} — ክፍሎች፣ አሠራር፣ መቼ እንደሚሰጥ፣ ለማን እንደማይሰጥ፣ የጎንዮሽ ጉዳትና ክትትል።"),
-}
 ASK = {
     "l": "የሚፈልጉትን ርዕስ ይጻፉ።", "c": "case ይጻፉ (ምናባዊ)።",
     "dx": "የምናባዊ ታካሚውን ምልክቶች፣ ዕድሜ፣ የእርግዝና ሁኔታና vital signs ይጻፉ።",
@@ -304,23 +284,18 @@ def kb(buttons, per_row=2, home=True):
     btns = [InlineKeyboardButton(t, callback_data=d) for t, d in buttons]
     rows = [btns[i:i + per_row] for i in range(0, len(btns), per_row)]
     if home:
-        rows.append([InlineKeyboardButton("🏠 Menu", callback_data="menu")])
+        rows.append([InlineKeyboardButton("🏠 ዋና ገጽ", callback_data="menu")])
     return InlineKeyboardMarkup(rows)
 
 
-MENU = InlineKeyboardMarkup([
-    [InlineKeyboardButton("📚 ትምህርት", callback_data="s:l"), InlineKeyboardButton("🩺 ልምምድ", callback_data="practice")],
-    [InlineKeyboardButton("🚨 አስቸኳይ", callback_data="s:e"), InlineKeyboardButton("🧰 መሣሪያዎች", callback_data="tools")],
-    [InlineKeyboardButton("📝 ፈተና", callback_data="s:q"), InlineKeyboardButton("💊 መድሃኒት", callback_data="s:d")],
-    [InlineKeyboardButton("📱 Mini App ክፈት", web_app=WebAppInfo(MINI_APP_URL))],
-    [InlineKeyboardButton("📊 ውጤቴ", callback_data="score"), InlineKeyboardButton("🔄 አዲስ ውይይት", callback_data="reset")]])
-PRACTICE = kb([("🩺 Case ልምምድ", "s:c"), ("🔎 Differential diagnosis", "ask:dx"), ("📋 OSCE checklist", "s:o")], per_row=1)
-LAB_MENU = kb([(v[0], f"lab:{k}") for k, v in LABS.items()])
-TOOLS = kb([("🧪 Lab እና Vitals", "labs"), ("🗓 ANC ቀጠሮ", "ask:anc"),
-            ("📅 የመውለጃ ቀን (ፈረንጅ)", "ask:lmp"), ("📅 የመውለጃ ቀን (ኢትዮጵያ)", "ask:lmpec"), ("👶 APGAR", "ap"),
-            ("📏 Bishop score", "bi"), ("⚖️ BMI", "ask:bmi"), ("💧 IV drip rate", "ask:drip")])
+TOOL_ITEMS = [("📅 የመውለጃ ቀን (ኢትዮ)", "ask:lmpec"), ("📅 የመውለጃ ቀን (ፈረንጅ)", "ask:lmp"), ("🗓 ANC ቀጠሮ", "ask:anc"),
+              ("👶 APGAR", "ap"), ("📏 Bishop score", "bi"), ("⚖️ BMI", "ask:bmi"), ("💧 IV drip rate", "ask:drip")]
+TOOLS = kb(TOOL_ITEMS)
 AFTER = kb([("ቀጥል ➡️", "f:next"), ("ቀለል አድርገው", "f:easy"), ("ፈትነኝ ❓", "f:quiz")], per_row=3)
 FOLLOW = {"next": "ቀጥል።", "easy": "ይህን በቀላል አማርኛና በምሳሌ አስረዳኝ።", "sum": "ዋና ዋና ነጥቦቹን በአጭሩ አጠቃልልኝ።"}
+
+
+LAB_MENU = kb([("🔬 ሌላ ውጤት", "n:labs")])
 
 
 def ec_to_gc(y, m, d):
@@ -370,12 +345,12 @@ def calc(kind, text):
             "ለልምምድ ነው፤ በተግባር ትዕዛዙንና set ላይ ያለውን drop factor ያረጋግጡ።")
 
 
-async def ask_ai(history):
+async def ask_ai(history, role=""):
     """አንዱ ሞዴል ከተጨናነቀ ወይም ከዘገየ ቀጣዩን መሞከር"""
     error = None
     for model in dict.fromkeys([MODEL] + FALLBACKS):
         body = {"model": model, "max_tokens": 8000, "reasoning_effort": "low",
-                "messages": [{"role": "system", "content": SYSTEM}] + history}
+                "messages": [{"role": "system", "content": SYSTEM + role}] + history}
         try:
             async with httpx.AsyncClient(timeout=45) as http:
                 r = await http.post(f"{BASE_URL}/chat/completions", json=body,
@@ -411,6 +386,100 @@ def split(text: str, size: int = 1800):
     yield text
 
 
+# ================= ምናባዊ Midwifery ሆስፒታል =================
+# ክፍል: (ስም, {ርዕሶች})
+DEPTS = {
+ "anc": ("🤰 ANC ክፍል", ["Booking history እና examination", "Leopold's maneuvers", "Fetal assessment (FHR, movement, growth)",
+   "Pregnancy minor disorders", "Anaemia in pregnancy", "Hypertensive disorders", "Diabetes in pregnancy", "HIV/PMTCT እና ኢንፌክሽኖች",
+   "Multiple pregnancy", "Rh isoimmunization", "Nutrition እና immunization", "Birth preparedness"]),
+ "lab": ("🛏 የወሊድ ክፍል", ["Physiology of labour", "Admission assessment", "Partograph / Labour Care Guide", "Pain relief እና ድጋፍ",
+   "Mechanism of labour", "2ኛ ደረጃ እና perineal protection", "AMTSL እና 3ኛ ደረጃ", "Episiotomy እና tear repair",
+   "Malpresentation / breech", "Induction እና augmentation", "Preterm labour እና PROM", "Caesarean section እንክብካቤ"]),
+ "nb": ("👶 አራስ እና PNC", ["Essential newborn care", "Neonatal resuscitation", "Newborn examination", "Breastfeeding",
+   "Low birth weight እና KMC", "Neonatal jaundice", "Neonatal sepsis", "Hypothermia እና hypoglycaemia", "Immunization schedule",
+   "PNC ለእናት", "Postpartum depression እና ስነ-ልቦና", "Mastitis እና የጡት ችግሮች"]),
+ "gyn": ("🌸 FP እና Gynaecology", ["Family planning counselling", "Implant እና IUCD", "Hormonal methods", "Emergency contraception",
+   "Menstrual disorders", "STIs", "Cervical cancer screening", "Infertility መግቢያ", "Ectopic እና molar pregnancy",
+   "ውርጃ እና post-abortion care", "Obstetric fistula", "Menopause"]),
+ "er": ("🚨 ድንገተኛ ክፍል", ["PPH", "APH", "Severe preeclampsia / Eclampsia", "Shoulder dystocia", "Cord prolapse", "Obstructed labour",
+   "Uterine rupture", "Uterine inversion", "Retained placenta", "Maternal sepsis", "Shock እና ማነቃቃት", "Fetal distress"]),
+ "edu": ("🎓 ትምህርት ማዕከል", ["Female pelvis", "Fetal skull", "Placenta እና cord", "Reproductive physiology", "Embryology",
+   "Professional ethics", "Respectful maternity care", "Documentation እና referral", "Research እና biostatistics",
+   "Community እና reproductive health", "Infection prevention", "Leadership እና management"]),
+}
+PHARMACY = ["Oxytocin", "Misoprostol", "Ergometrine", "Tranexamic acid", "Magnesium sulfate", "Calcium gluconate", "Nifedipine",
+   "Methyldopa", "Hydralazine", "Labetalol", "Dexamethasone (ANS)", "Iron እና folic acid", "Ampicillin", "Gentamicin",
+   "Metronidazole", "Paracetamol", "Anti-D immunoglobulin", "Vitamin K", "Depo-Provera", "Contraceptive pills",
+   "Mifepristone", "በእርግዝና የማይሰጡ መድሃኒቶች"]
+EXPERTS = {
+ "mw": ("👩‍⚕️ Senior Midwife", "ልምድ ያለው senior midwife አስጠኚ ሆነህ መልስ፤ ተግባራዊ እንክብካቤ ላይ አተኩር።"),
+ "ob": ("🩺 Obstetrician", "obstetrician አስጠኚ ሆነህ መልስ፤ diagnosis እና management ምክንያት ላይ አተኩር።"),
+ "neo": ("🍼 Neonatologist", "neonatologist አስጠኚ ሆነህ መልስ፤ አራስ ህፃን ላይ አተኩር።"),
+ "ph": ("💊 Pharmacist", "clinical pharmacist አስጠኚ ሆነህ መልስ፤ አሠራር፣ ደህንነት፣ መጋጨት ላይ አተኩር።"),
+ "nut": ("🥗 Nutritionist", "የእናቶችና ህፃናት nutrition አስጠኚ ሆነህ መልስ።"),
+ "cou": ("🧠 Counsellor", "counselling አስጠኚ ሆነህ መልስ፤ ተግባቦት እና ስነ-ልቦናዊ ድጋፍ አስተምር።"),
+ "ex": ("🎓 Examiner", "ጥብቅ ግን ደግ የቃል ፈተና (viva) ፈታኝ ሁን፤ በአንድ ጊዜ አንድ ጥያቄ ጠይቅ፣ መልሱን ገምግም፣ ከ10 ነጥብ ስጥ።"),
+}
+ACTIONS = {
+ "l": ("📖 ትምህርት", "ስለ {} አስተምረኝ፦ የመጀመሪያውን ክፍል (ፍቺ፣ መንስኤ፣ ምልክት) ብቻ።"),
+ "m": ("🩺 ምርመራ እና አያያዝ", "{}፦ history፣ examination፣ investigations፣ differential diagnosis፣ management እና referral በአጭር ነጥብ።"),
+ "c": ("🧑‍🍼 Case", "ልለማመድ፦ በ{} ላይ ምናባዊ ታካሚ አቅርብ። ዋና ችግሯን ብቻ ንገረኝና history እንድጠይቅ ጠብቅ።"),
+ "o": ("📋 Checklist", "ለ {} የ OSCE checklist በደረጃ አቅርብ፤ ወሳኝ ደረጃዎችን ለይ።"),
+}
+
+
+def home_kb():
+    b = InlineKeyboardButton
+    rows = [[b(DEPTS[a][0], callback_data=f"n:d.{a}"), b(DEPTS[c][0], callback_data=f"n:d.{c}")]
+            for a, c in (("anc", "lab"), ("nb", "gyn"), ("er", "edu"))]
+    rows += [[b("🔬 ላብራቶሪ", callback_data="n:labs"), b("💊 ፋርማሲ", callback_data="n:ph.0")],
+             [b("👩‍⚕️ ባለሙያዎች", callback_data="n:exp"), b("🧮 ማስሊያዎች", callback_data="n:tools")],
+             [b("📱 Mini App", web_app=WebAppInfo(MINI_APP_URL)), b("📊 ውጤቴ", callback_data="n:score")]]
+    return InlineKeyboardMarkup(rows)
+
+
+def nav_kb(items, per_row, back="n:home"):
+    btns = [InlineKeyboardButton(t, callback_data=d) for t, d in items]
+    rows = [btns[i:i + per_row] for i in range(0, len(btns), per_row)]
+    last = [InlineKeyboardButton("🏠 ዋና", callback_data="n:home")]
+    if back != "n:home":
+        last.insert(0, InlineKeyboardButton("‹ ተመለስ", callback_data=back))
+    return InlineKeyboardMarkup(rows + [last])
+
+
+HOME_TEXT = "🏥 Midwifery ምናባዊ ሆስፒታል (ማስተማሪያ)\n\nክፍል ይምረጡ ወይም ጥያቄዎን በቀጥታ ይጻፉ።"
+
+
+def screen(path):
+    """የ menu ገጽ: (ጽሑፍ, ቁልፎች)"""
+    name, _, arg = path.partition(".")
+    if name == "d":
+        title, topics = DEPTS[arg]
+        return (f"{title}\n\nርዕስ ይምረጡ፦",
+                nav_kb([(t, f"n:t.{arg}.{i}") for i, t in enumerate(topics)], 1))
+    if name == "t":
+        dept, i = arg.split(".")
+        title, topics = DEPTS[dept]
+        items = [(v[0], f"do:{k}.{dept}.{i}") for k, v in ACTIONS.items()] + [("📝 ፈተና", f"do:q.{dept}.{i}")]
+        return f"{title} › {topics[int(i)]}\n\nምን ይፈልጋሉ?", nav_kb(items, 2, f"n:d.{dept}")
+    if name == "ph":
+        page, size = int(arg), 8
+        items = [(n, f"rx:{i}") for i, n in enumerate(PHARMACY)][page * size:(page + 1) * size]
+        if page:
+            items.append(("⬅️ ቀዳሚ", f"n:ph.{page - 1}"))
+        if (page + 1) * size < len(PHARMACY):
+            items.append(("ቀጣይ ➡️", f"n:ph.{page + 1}"))
+        return "💊 ፋርማሲ (ለትምህርት)\n\nመድሃኒት ይምረጡ፦", nav_kb(items, 2)
+    if name == "exp":
+        return ("👩‍⚕️ AI ባለሙያዎች\n\nእነዚህ ሰዎች ሳይሆኑ AI አስጠኚዎች ናቸው። አንዱን ይምረጡ፦",
+                nav_kb([(v[0], f"ex:{k}") for k, v in EXPERTS.items()], 2))
+    if name == "labs":
+        return "🔬 ላብራቶሪ\n\nውጤቱን መተርጎም የሚፈልጉትን ይምረጡ፦", nav_kb([(v[0], f"lab:{k}") for k, v in LABS.items()], 2)
+    if name == "tools":
+        return "🧮 ማስሊያዎች", nav_kb(TOOL_ITEMS, 2)
+    return HOME_TEXT, home_kb()
+
+
 async def send(chat, text, markup=None, footer=True):
     parts = list(split(text))
     for i, part in enumerate(parts):
@@ -429,14 +498,14 @@ async def send(chat, text, markup=None, footer=True):
                 await asyncio.sleep(3 * (attempt + 1))
 
 
-async def call_ai(chat, history):
+async def call_ai(chat, history, role=""):
     """AI ይጠራል፤ ካልተሳካ ለተጠቃሚው ነግሮ None ይመልሳል"""
     try:
         await chat.send_action(ChatAction.TYPING)
     except NetworkError:
         logging.warning("typing action failed")
     try:
-        answer = await ask_ai(history)
+        answer = await ask_ai(history, role)
         if not answer:
             raise ValueError("empty reply")
         return answer
@@ -447,12 +516,13 @@ async def call_ai(chat, history):
     except Exception:
         logging.exception("AI error")
         msg = "ይቅርታ፣ አሁን መመለስ አልቻልኩም። ትንሽ ቆይተው ይሞክሩ።"
-    await send(chat, msg, MENU)
+    await send(chat, msg, kb([]))
 
 
 async def lesson(chat, data, text):
     history = data.get("history", []) + [{"role": "user", "content": text}]
-    answer = await call_ai(chat, history)
+    expert = EXPERTS.get(data.get("expert"))
+    answer = await call_ai(chat, history, "\n\n" + expert[1] if expert else "")
     if answer is None:
         return
     history = (history + [{"role": "assistant", "content": answer}])[-MAX_TURNS:]
@@ -515,29 +585,44 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         data.pop("mode", None)
 
     if key in ("menu", "yes"):
-        await send(chat, "ምን ማድረግ ይፈልጋሉ?", MENU, footer=False)
-    elif key == "practice":
-        await send(chat, "🩺 ምን ዓይነት ልምምድ?", PRACTICE, footer=False)
-    elif key == "s":
-        items = TOPICS if arg == "q" else SECTIONS[arg][0]
-        buttons = [(name, f"t:{arg}.{k}") for k, name in items.items()]
-        if arg in ("l", "c", "q"):
-            buttons.append(("✍️ የራሴን ልጻፍ", f"ask:{arg}"))
-        await send(chat, "ይምረጡ:", kb(buttons), footer=False)
-    elif key == "t":
-        section, item = arg.split(".")
-        data.pop("history", None)
-        if section == "q":
-            await quiz(chat, data, TOPICS[item])
+        data.pop("expert", None)
+        await send(chat, HOME_TEXT, home_kb(), footer=False)
+    elif key == "n":
+        if arg == "home":
+            data.pop("expert", None)
+        if arg == "score":
+            right, total = data.get("score", [0, 0])
+            text, markup = f"📊 የፈተና ውጤት: {right} ከ {total}", nav_kb([], 1)
         else:
-            items, prompt = SECTIONS[section]
-            await lesson(chat, data, prompt.format(items[item]))
+            text, markup = screen(arg)
+        try:
+            await query.edit_message_text(text, reply_markup=markup)
+        except Exception:
+            await send(chat, text, markup, footer=False)
+    elif key == "do":
+        action, dept, i = arg.split(".")
+        topic = DEPTS[dept][1][int(i)]
+        data.pop("history", None)
+        if action == "q":
+            await quiz(chat, data, topic)
+        else:
+            await lesson(chat, data, ACTIONS[action][1].format(topic))
+    elif key == "rx":
+        data.pop("history", None)
+        await lesson(chat, data, f"ለትምህርት: {PHARMACY[int(arg)]} — ክፍል፣ አሠራር፣ አጠቃቀም (indication)፣ የማይሰጥበት፣ የጎንዮሽ ጉዳት፣ ጥንቃቄ እና የሚድዋይፍ ክትትል።")
+    elif key == "ex":
+        data["expert"] = arg
+        data.pop("history", None)
+        if arg == "ex":
+            await lesson(chat, data, "የቃል ፈተና ጀምር።")
+        else:
+            await send(chat, f"{EXPERTS[arg][0]} (AI) ተመርጧል። ጥያቄዎን ይጻፉ።", kb([]), footer=False)
     elif key == "ask":
         data["mode"] = arg
         await send(chat, ASK[arg], kb([]), footer=False)
     elif key == "f":
         if not data.get("history"):
-            await send(chat, "የቀድሞው ውይይት ጠፍቷል። እንደገና ርዕስ ይምረጡ።", MENU, footer=False)
+            await send(chat, "የቀድሞው ውይይት ጠፍቷል።\n\n" + HOME_TEXT, home_kb(), footer=False)
         elif arg == "quiz":
             await quiz(chat, data, data["history"][-2]["content"][:200])
         else:
@@ -561,18 +646,7 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         if topic:
             await quiz(chat, data, topic)
         else:
-            await send(chat, "ርዕስ ይምረጡ።", MENU, footer=False)
-    elif key == "score":
-        right, total = data.get("score", [0, 0])
-        await send(chat, f"📊 ትክክል: {right} ከ {total}", MENU, footer=False)
-    elif key == "reset":
-        for k in ("history", "quiz", "topic", "asked"):
-            data.pop(k, None)
-        await send(chat, "አዲስ ውይይት ተጀምሯል።", MENU, footer=False)
-    elif key == "tools":
-        await send(chat, "🧰 Tools", TOOLS, footer=False)
-    elif key == "labs":
-        await send(chat, "🧪 የትኛውን?", LAB_MENU, footer=False)
+            await send(chat, HOME_TEXT, home_kb(), footer=False)
     elif key == "lab":
         data["mode"] = "lab:" + arg
         await send(chat, LABS[arg][1], kb([]), footer=False)
@@ -596,10 +670,10 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
 
 async def new(update: Update, context: ContextTypes.DEFAULT_TYPE):
-    for k in ("history", "mode", "quiz"):
+    for k in ("history", "mode", "quiz", "expert"):
         context.user_data.pop(k, None)
     if context.user_data.get("adult"):
-        await send(update.effective_chat, "ምን ማድረግ ይፈልጋሉ?", MENU, footer=False)
+        await send(update.effective_chat, HOME_TEXT, home_kb(), footer=False)
     else:
         await send(update.effective_chat, WELCOME, kb([("✅ 18+ ነኝ", "yes")], home=False))
 
@@ -638,6 +712,13 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await lesson(room, data, PREFIX.get(mode, "") + text)  # ቁጥር ያልሆነ ጽሑፍ ወደ AI
 
 
+async def set_commands(app):
+    try:
+        await app.bot.set_my_commands([("menu", "🏥 ዋና ገጽ"), ("new", "🔄 አዲስ ውይይት")])
+    except Exception:
+        logging.warning("set commands failed")
+
+
 async def on_error(update, context: ContextTypes.DEFAULT_TYPE):
     logging.error("unhandled error", exc_info=context.error)
 
@@ -647,7 +728,7 @@ def main():
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)  # token በlog እንዳይታይ
     app = (Application.builder().token(os.environ["TELEGRAM_TOKEN"])
-           .connect_timeout(30).read_timeout(30).write_timeout(30).build())
+           .post_init(set_commands).connect_timeout(30).read_timeout(30).write_timeout(30).build())
     app.add_handler(CommandHandler(["start", "new", "menu", "help"], new, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("yes", yes, filters=filters.ChatType.PRIVATE))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, chat))
