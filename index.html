@@ -6,34 +6,109 @@
 <title>Midwifery Assistant</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root{--bg:var(--tg-theme-bg-color,#f2f7f7);--card:var(--tg-theme-secondary-bg-color,#fff);--tx:var(--tg-theme-text-color,#12272b);--hint:var(--tg-theme-hint-color,#6b8287);--ac:#0d8f86}
+:root{--bg:#f3f6f9;--card:#fff;--tx:#14233b;--hint:#66758c;--line:#dfe6ee;--navy:#0f2f57;--ac:#0b7a75;--soft:#e6f3f2}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1621;--card:#182533;--tx:#eaf0f7;--hint:#93a4ba;--line:#2a3b4f;--soft:#16353a;--ac:#27b3a9}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Ethiopic",sans-serif;padding:14px}
-header{background:linear-gradient(135deg,#0d8f86,#5b6ee1);color:#fff;border-radius:18px;padding:18px;margin-bottom:14px}
-header h1{margin:0;font-size:20px} header p{margin:4px 0 0;font-size:13px;opacity:.9}
-h2{font-size:14px;color:var(--hint);margin:16px 2px 8px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-button{font:inherit;border:0;border-radius:14px;background:var(--card);color:var(--tx);padding:14px 10px;box-shadow:0 2px 8px #0001;cursor:pointer}
-.grid button b{display:block;font-size:24px;margin-bottom:4px}
-#panel{display:none}
-.box{background:var(--card);border-radius:16px;padding:16px}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,"Noto Sans Ethiopic",sans-serif;font-size:15px;line-height:1.55;padding-bottom:84px}
+header{background:var(--navy);color:#fff;padding:16px;display:flex;gap:12px;align-items:center;border-bottom:3px solid #c9a44c}
+.seal{width:46px;height:46px;border-radius:50%;border:2px solid #c9a44c;display:grid;place-items:center;font-weight:800;letter-spacing:1px}
+header h1{margin:0;font-size:18px}header p{margin:0;font-size:12px;opacity:.8}
+main{padding:14px;max-width:640px;margin:auto}
+h2{font-size:13px;color:var(--hint);margin:18px 2px 8px;font-weight:700}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{width:100%;font:inherit;padding:11px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--tx)}
 label{display:block;font-size:13px;color:var(--hint);margin:10px 0 4px}
-input,select{width:100%;font:inherit;padding:11px;border-radius:10px;border:1px solid #8886;background:var(--bg);color:var(--tx)}
-.go{width:100%;margin-top:14px;background:var(--ac);color:#fff;font-weight:700}
-#out{white-space:pre-line;margin-top:14px;line-height:1.6;font-weight:600}
-footer{color:#d33;opacity:.6;font-size:10px;text-align:center;margin:22px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.row{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:13px 14px}
+.row:last-child{border-bottom:0}.row span{color:var(--hint)}
+.primary{width:100%;border:0;border-radius:8px;background:var(--ac);color:#fff;font-weight:700;padding:12px;margin-top:14px}
+.back{border:0;background:none;color:var(--ac);font-weight:700;padding:0 0 10px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stats .card{text-align:center;padding:12px 6px;margin:0}.stats b{display:block;font-size:22px;color:var(--ac)}
+ul{margin:0;padding-left:18px}li{margin-bottom:8px}
+.opt{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:11px;margin-top:8px}
+.ok{border-color:#1c9b5f;background:#1c9b5f22}.no{border-color:#c93c3c;background:#c93c3c22}
+#out{white-space:pre-line;font-weight:600}#out:not(:empty){margin-top:14px;padding:12px;background:var(--soft);border-left:4px solid var(--ac);border-radius:8px}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{border:0;background:none;padding:9px 0 11px;font-size:11px;color:var(--hint)}nav button i{display:block;font-style:normal;font-size:19px}
+nav button.on{color:var(--ac);font-weight:700}
+footer{color:#d33;opacity:.6;font-size:10px;text-align:center;margin:20px 0 4px}
 </style>
 </head>
 <body>
-<header><h1>🤱 Midwifery Assistant</h1><p>ለተማሪዎች የማስተማሪያ መሣሪያዎች</p></header>
-<main id="home"></main>
-<section id="panel">
-  <button id="back">⬅️ ተመለስ</button>
-  <h2 id="title"></h2>
-  <div class="box"><form id="form" novalidate></form><div id="out" aria-live="polite"></div></div>
-</section>
-<footer>🔴 ይህ የማስተማሪያ መሣሪያ ነው፤ የህክምና ምክር አይደለም። ሊሳሳት ይችላል።</footer>
+<header><div class="seal">MW</div><div><h1>Midwifery Assistant</h1><p>የሚድዋይፈሪ ተማሪዎች ማስተማሪያ መድረክ</p></div></header>
+<main><div id="view"></div><footer>🔴 ይህ የማስተማሪያ መሣሪያ ነው፤ የህክምና ምክር አይደለም። ሊሳሳት ይችላል።</footer></main>
+<nav id="nav"></nav>
 <script>
+// ---- የማመሳከሪያ ቤተ-መጽሐፍት ----
+const LIB={
+"Anatomy እና Physiology":{
+"Female pelvis":["Inlet፣ cavity እና outlet ሶስቱ ደረጃዎች ናቸው","ለወሊድ ምቹው አይነት gynaecoid ነው፤ ሌሎቹ android, anthropoid, platypelloid","Inlet ላይ transverse diameter ረጅሙ ነው፤ outlet ላይ antero-posterior","Ischial spines የ station 0 መለኪያ ናቸው"],
+"Fetal skull":["Sutures: sagittal, coronal, frontal, lambdoidal","Anterior fontanelle (bregma) የአልማዝ ቅርጽ፤ posterior fontanelle ሶስት ማዕዘን","ሙሉ flexion ሲኖር suboccipito-bregmatic (≈9.5 cm) ያልፋል","Moulding እና caput በምጥ ጊዜ ይታያሉ"],
+"Placenta እና cord":["ተግባር: የጋዝና ምግብ ልውውጥ፣ ቆሻሻ ማስወገድ፣ ሆርሞን ማምረት","Cord ሁለት artery እና አንድ vein አለው","ከወሊድ በኋላ placenta እና membranes ሙሉ መሆናቸውን ማረጋገጥ ግድ ነው"],
+"የእርግዝና ለውጦች":["የደም መጠን ይጨምራል፤ physiological anaemia ሊታይ ይችላል","Cardiac output እና pulse ይጨምራሉ","በ2ኛ trimester BP በትንሹ ይቀንሳል","GFR ይጨምራል፤ reflux እና constipation የተለመዱ ናቸው"]},
+"ANC (ቅድመ ወሊድ)":{
+"History":["LMP፣ EDD፣ gravida እና para","ያለፈ እርግዝናና ወሊድ (CS፣ PPH፣ eclampsia፣ stillbirth)","የቆየ በሽታ: HPN፣ DM፣ cardiac፣ epilepsy፣ HIV","መድሃኒት፣ አለርጂ፣ ቤተሰብና ማህበራዊ ታሪክ"],
+"Examination እና Leopold":["Vital signs፣ ክብደት፣ pallor፣ oedema","Fundal height ከ24 ሳምንት ጀምሮ","Leopold 1: fundal grip፤ 2: lateral grip፤ 3: Pawlik grip፤ 4: pelvic grip","FHR መደበኛ 110–160 bpm"],
+"Routine investigations":["Hb፣ blood group እና Rh","Urine protein እና infection","HIV፣ syphilis፣ hepatitis B","Ultrasound ከ24 ሳምንት በፊት፤ OGTT በ24–28 ሳምንት"],
+"አደገኛ ምልክቶች":["ከብልት ደም መፍሰስ ወይም ፈሳሽ","ከባድ ራስ ምታት፣ የዓይን ብዥታ፣ የፊትና እጅ እብጠት","መንቀጥቀጥ ወይም ራስን መሳት","ትኩሳት፣ ከባድ የሆድ ህመም፣ የፅንስ እንቅስቃሴ መቀነስ"]},
+"Labour እና Delivery":{
+"የምጥ ደረጃዎች":["1ኛ: cervix መከፈት እስከ 10 cm (latent እና active)","WHO: active phase ከ5 cm ይጀምራል","2ኛ: ከሙሉ መከፈት እስከ ህፃኑ መወለድ","3ኛ: እስከ placenta መውጣት፤ 4ኛ: የመጀመሪያ ክትትል"],
+"Mechanism of labour (vertex)":["Engagement → Descent → Flexion","Internal rotation → Extension","Restitution → External rotation → Expulsion"],
+"Partograph / Labour Care Guide":["የእናት: pulse፣ BP፣ ሙቀት፣ urine","የፅንስ: FHR፣ liquor፣ moulding","የምጥ እድገት: dilatation፣ descent፣ contractions","Alert መስመር ማለፍ ግምገማ ይጠይቃል፤ LCG የጊዜ ገደቦችን ይጠቀማል"],
+"AMTSL":["ህፃኑ ከወጣ በኋላ ሌላ ህፃን አለመኖሩን አረጋግጥ","በ1 ደቂቃ ውስጥ uterotonic (oxytocin የመጀመሪያ ምርጫ)","Controlled cord traction ከcounter-traction ጋር (ባለሙያ ካለ)","Uterine tone ደጋግመህ ፈትሽ"]},
+"አስቸኳይ ሁኔታዎች":{
+"PPH":["መስፈርት: ≥500 ml፣ ወይም ≥300 ml ከአደገኛ vital sign ጋር (WHO 2025)","እርዳታ ጥራ፤ ABC፤ uterine massage፤ uterotonic፤ tranexamic acid፤ IV fluid","ምክንያት ፈልግ (4T): Tone, Trauma, Tissue, Thrombin","ካልቆመ: bimanual compression እና ሪፈር/escalate"],
+"Preeclampsia / Eclampsia":["ከ20 ሳምንት በኋላ BP ≥140/90 ከproteinuria ወይም organ ችግር ጋር","Severe: BP ≥160/110 ወይም የከባድነት ምልክቶች","Magnesium sulfate ለseizure፤ antihypertensive፤ ወሊድ ማቀድ","MgSO4 ክትትል: patellar reflex፣ RR፣ urine output"],
+"APH":["Placenta praevia: ህመም የሌለው ደማቅ ደም","Abruptio placentae: ህመም፣ ጠንካራ ማህፀን","Praevia እስኪገለል digital vaginal examination አታድርግ","ABC እና አስቸኳይ ሪፈር"],
+"Shoulder dystocia":["እርዳታ ጥራ፤ ግፊትና ጭንቅላት መጎተት አቁም","McRoberts አቀማመጥ እና suprapubic pressure","Posterior arm ማውጣት ወይም rotational maneuvers","Fundal pressure ፈጽሞ አትጠቀም"],
+"Cord prolapse":["እርዳታ ጥራ፤ presenting partን ከcord ላይ አንሳ","Knee-chest ወይም exaggerated Sims","Cordን አትነካካ፤ FHR ተከታተል","አስቸኳይ ወሊድ (ብዙ ጊዜ CS)"],
+"Maternal sepsis":["ትኩሳት ወይም ዝቅተኛ ሙቀት፣ tachycardia፣ tachypnoea፣ ግራ መጋባት","በ1 ሰዓት ውስጥ: culture፣ antibiotics፣ fluids","Urine output እና vital signs ተከታተል፤ ምንጩን ፈልግ"]},
+"Newborn እና PNC":{
+"Essential newborn care":["ማድረቅ እና skin-to-skin","የcord ቆንጠጥ ከ1 ደቂቃ በኋላ (delayed clamping)","በ1 ሰዓት ውስጥ ጡት ማጥባት","Eye care፣ vitamin K፣ ክትባቶች"],
+"Neonatal resuscitation":["የመጀመሪያው ደቂቃ (Golden minute) ወሳኝ ነው","ማድረቅ፣ ማነቃቃት፣ airway ማስተካከል","ካልተነፈሰ bag-and-mask ventilation 40–60/ደቂቃ","የደረት እንቅስቃሴንና HR ገምግም"],
+"PNC ክትትል":["በ24 ሰዓት ውስጥ፣ 48–72 ሰዓት፣ 7–14 ቀን፣ 6 ሳምንት","እናት: ደም መፍሰስ፣ uterus፣ lochia፣ ሙቀት፣ BP፣ ስነ-ልቦና","ህፃን: አመጋገብ፣ ሙቀት፣ አተነፋፈስ፣ cord፣ jaundice"]},
+"Family Planning እና Gynaecology":{
+"የወሊድ መቆጣጠሪያ ዘዴዎች":["Short acting: pills፣ injectable፣ condom","Long acting: implant፣ IUCD","ቋሚ: tubal ligation፣ vasectomy","Condom ብቻ ከSTI/HIV ይከላከላል"],
+"Counselling (GATHER)":["Greet፣ Ask፣ Tell","Help፣ Explain፣ Return","ምስጢራዊነትና የደንበኛ ምርጫ መከበር አለበት"],
+"ውርጃ እና post-abortion care":["አይነቶች: threatened፣ inevitable፣ incomplete፣ complete፣ missed፣ septic","PAC: አስቸኳይ ህክምና፣ MVA ወይም መድሃኒት፣ counselling፣ FP፣ ሪፈር","አገልግሎት በሀገሪቱ ህግና የጤና ሚኒስቴር መመሪያ መሰረት"]},
+"ሙያዊ ስነ-ምግባር":{
+"Respectful maternity care":["ክብርና ግላዊነት መጠበቅ","በመረጃ የተመሰረተ ፈቃድ (informed consent)","አድልዎ፣ ስድብና ችላ ማለት የለም","የምትመርጠው አጋዥ ሰው እንዲኖር መፍቀድ"],
+"ሰነድ አያያዝና ሪፈር":["ወዲያውኑ፣ በግልጽ፣ በጊዜና ፊርማ መመዝገብ","ሪፈር: ምክንያት፣ vital signs፣ የተሰጠ ህክምና፣ አጃቢ ባለሙያ","የሙያ ወሰንን ማወቅ"]}};
+
+// ---- የፈተና ጥያቄዎች: [ጥያቄ, ትክክለኛ, ሌሎች 3, ማብራሪያ] ----
+const QUIZ={
+"ANC":[
+["መደበኛ fetal heart rate ስንት ነው?","110–160 bpm",["60–100 bpm","90–120 bpm","160–200 bpm"],"ከ110 በታች bradycardia፣ ከ160 በላይ tachycardia ነው።"],
+["በNaegele rule EDD እንዴት ይሰላል?","LMP + 280 ቀን",["LMP + 250 ቀን","LMP + 300 ቀን","LMP + 260 ቀን"],"28 ቀን መደበኛ ዑደት ይታሰባል።"],
+["Leopold የመጀመሪያ maneuver ምን ይለያል?","በfundus ያለውን የፅንስ ክፍል",["የፅንሱን ጀርባ ጎን","Engagement","Cervical dilatation"],"Fundal grip ነው።"],
+["WHO ስንት ANC contacts ይመክራል?","8",["4","6","12"],"ከ2016 ጀምሮ 8 contacts።"],
+["በ2ኛ trimester የanaemia Hb cut-off (WHO 2024)?","10.5 g/dL",["11.5 g/dL","9 g/dL","12 g/dL"],"በ1ኛና 3ኛ 11 g/dL።"],
+["ከሚከተሉት አደገኛ ምልክት የትኛው ነው?","የዓይን ብዥታ ከከባድ ራስ ምታት ጋር",["የጠዋት ማቅለሽለሽ","ቀላል የጀርባ ህመም","ደጋግሞ መሽናት"],"Severe preeclampsia ሊጠቁም ይችላል።"]],
+"Labour":[
+["WHO መሰረት active phase ከስንት cm ይጀምራል?","5 cm",["2 cm","8 cm","10 cm"],"Latent phase እስከ 5 cm ነው።"],
+["የምጥ 2ኛ ደረጃ መቼ ያበቃል?","ህፃኑ ሲወለድ",["Cervix 10 cm ሲሆን","Placenta ሲወጣ","Membrane ሲፈነዳ"],"ከሙሉ dilatation እስከ ወሊድ።"],
+["AMTSL ውስጥ የመጀመሪያ ምርጫ uterotonic?","Oxytocin",["Magnesium sulfate","Nifedipine","Diazepam"],"ህፃኑ እንደወጣ በ1 ደቂቃ ውስጥ።"],
+["Station 0 ማለት?","Presenting part ischial spines ላይ",["Pelvic inlet ላይ","Vulva ላይ","Fundus ላይ"],"Spines መለኪያው ናቸው።"],
+["በvertex ወሊድ ከflexion ቀጥሎ ዋናው እንቅስቃሴ?","Internal rotation",["Restitution","Expulsion","External rotation"],"Descent እና flexion ተከትሎ occiput ይዞራል።"]],
+"Emergency":[
+["PPH በጣም የተለመደ ምክንያት?","Uterine atony",["Trauma","Retained placenta","Coagulopathy"],"4T ውስጥ Tone።"],
+["Eclampsia seizure መከላከያ/ማስቆሚያ የመጀመሪያ ምርጫ?","Magnesium sulfate",["Oxytocin","Ergometrine","Misoprostol"],"MgSO4 የተመረጠ ነው።"],
+["MgSO4 toxicity የመጀመሪያ ምልክት?","Patellar reflex መጥፋት",["ትኩሳት","የደም ግፊት መጨመር","ማሳከክ"],"ከዚያ respiratory depression ሊከተል ይችላል።"],
+["በshoulder dystocia የማይደረገው?","Fundal pressure",["McRoberts","Suprapubic pressure","እርዳታ መጥራት"],"Impactionን ያባብሳል፤ ጉዳት ያደርሳል።"],
+["Placenta praevia ተጠርጥሮ የማይደረገው?","Digital vaginal examination",["Ultrasound","IV line","Vital signs"],"ከባድ ደም መፍሰስ ሊያስነሳ ይችላል።"],
+["Cord prolapse ላይ ተገቢው አቀማመጥ?","Knee-chest",["Lithotomy እና ግፊት","ቆሞ መራመድ","Fowler"],"Cord ላይ ያለውን ጫና ይቀንሳል።"]],
+"Newborn":[
+["APGAR በስንት ደቂቃ ይለካል?","1 እና 5 ደቂቃ",["10 እና 30 ደቂቃ","1 ሰዓት ብቻ","ከ24 ሰዓት በኋላ"],"ዝቅተኛ ከሆነ በየ5 ደቂቃ ይቀጥላል።"],
+["ጡት ማጥባት መቼ ይጀመር?","በ1 ሰዓት ውስጥ",["ከ6 ሰዓት በኋላ","ከ1 ቀን በኋላ","ከ3 ቀን በኋላ"],"Colostrum ጠቃሚ ነው።"],
+["Low birth weight ማለት?","ከ2500 g በታች",["ከ3500 g በታች","ከ3000 g በታች","ከ1000 g በታች ብቻ"],"<1500 very low፣ <1000 extremely low።"],
+["የማይተነፍስ አራስ ዋናው እርምጃ?","Bag-and-mask ventilation",["IV fluid","Antibiotics","ገላ ማጠብ"],"Ventilation ወሳኙ ነው።"],
+["መደበኛ የአራስ አተነፋፈስ?","30–60/ደቂቃ",["12–20/ደቂቃ","70–90/ደቂቃ","10–15/ደቂቃ"],"ከ60 በላይ fast breathing።"]],
+"Family planning":[
+["ከSTI/HIV የሚከላከለው ዘዴ?","Condom",["Implant","IUCD","Injectable"],"Dual protection ይመከራል።"],
+["ለምታጠባ እናት በመጀመሪያ ወራት የሚመረጥ pill?","Progestin-only pill",["Combined pill","Estrogen ብቻ","የለም"],"Estrogen የወተት መጠን ሊቀንስ ይችላል።"],
+["Emergency contraception IUCD እስከ መቼ ይገባል?","በ5 ቀን ውስጥ",["በ12 ሰዓት ብቻ","በ10 ቀን ውስጥ","በ1 ወር ውስጥ"],"120 ሰዓት።"]]};
 const $=id=>document.getElementById(id), DAY=86400000;
 const utc=(y,m,d)=>Date.UTC(y,m-1,d);
 // የኢትዮጵያ አቆጣጠር
@@ -103,26 +178,77 @@ const TOOLS={
   ["🍼","የልደት ክብደት",{f:[inp("v","ክብደት (g)")],r:v=>{const w=num(v.v,300,7000);return w<1000?"Extremely low":w<1500?"Very low":w<2500?"Low birth weight":w<4000?"✅ መደበኛ":"⬆️ Macrosomia"}}]]
 };
 
+
 function el(tag,props={},...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
-function show(home){$("home").style.display=home?"":"none";$("panel").style.display=home?"none":"block";window.scrollTo(0,0)}
-function open_(icon,name,tool){
-  $("title").textContent=icon+" "+name;$("out").textContent="";
-  const form=$("form");form.replaceChildren();
+const view=()=>$("view");
+function page(...nodes){view().replaceChildren(...nodes);window.scrollTo(0,0)}
+const row=(label,onclick,side="›")=>el("button",{className:"row",onclick},label,el("span",{textContent:side}));
+const list=(...rows)=>el("div",{className:"list"},...rows);
+const head=t=>el("h2",{textContent:t});
+const back=go=>el("button",{className:"back",textContent:"‹ ተመለስ",onclick:go});
+const allTools=Object.values(TOOLS).flat();
+const topics=Object.values(LIB).flatMap(g=>Object.entries(g));
+const allQ=Object.values(QUIZ).flat();
+
+function toolPage([icon,name,tool],from){
+  const form=el("form",{noValidate:true}),out=el("div",{id:"out"});
   for(const f of tool.f){
     const c=f.opts?el("select",{name:f.id},...f.opts.map(([v,t])=>el("option",{value:v,textContent:t}))):el("input",{name:f.id,inputMode:"decimal",autocomplete:"off"});
     form.append(el("label",{},f.label,c));
   }
-  form.append(el("button",{className:"go",textContent:"አስላ"}));
-  form.oninput=()=>$("out").textContent="";
+  form.append(el("button",{className:"primary",textContent:"አስላ"}));
+  form.oninput=()=>out.textContent="";
   form.onsubmit=e=>{e.preventDefault();
-    try{$("out").textContent=tool.r(Object.fromEntries(new FormData(form)))}
-    catch{$("out").textContent="⚠️ ያስገቡትን ዋጋ ያረጋግጡ።"}};
-  show(false);
+    try{out.textContent=tool.r(Object.fromEntries(new FormData(form)))}
+    catch{out.textContent="⚠️ ያስገቡትን ዋጋ ያረጋግጡ።"}};
+  page(back(from),head(icon+" "+name),el("div",{className:"card"},form,out));
 }
-for(const[group,list]of Object.entries(TOOLS)){
-  $("home").append(el("h2",{textContent:group}),el("div",{className:"grid"},...list.map(([i,n,t])=>el("button",{onclick:()=>open_(i,n,t)},el("b",{textContent:i}),n))));
+function topicPage([name,points],from){
+  page(back(from),head(name),el("div",{className:"card"},el("ul",{},...points.map(p=>el("li",{textContent:p})))),
+    el("p",{textContent:"ከኢትዮጵያ MoH እና WHO የቅርብ መመሪያ ጋር ያመሳክሩ። ዝርዝር ጥያቄ ካለዎት በchat ይጠይቁ።"}));
 }
-$("back").onclick=()=>show(true);
+function shuffle(a){a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function runQuiz(title,questions){
+  const set=shuffle(questions);let i=0,score=0;
+  const next=()=>{
+    if(i>=set.length){page(head(title),el("div",{className:"card"},`ውጤት: ${score} ከ ${set.length} (${Math.round(score*100/set.length)}%)`),
+      el("button",{className:"primary",textContent:"እንደገና",onclick:()=>runQuiz(title,questions)}),back(TABS.quiz[2]));return}
+    const[q,right,wrong,why]=set[i],box=el("div",{className:"card"},el("b",{textContent:q}));
+    const after=el("div");let done=false;
+    for(const o of shuffle([right,...wrong])){
+      const b=el("button",{className:"opt",textContent:o});
+      b.onclick=()=>{if(done)return;done=true;
+        if(o===right){score++;b.className="opt ok"}else{b.className="opt no"}
+        after.append(el("p",{textContent:(o===right?"✅ ትክክል። ":`❌ ትክክለኛው: ${right}። `)+why}),
+          el("button",{className:"primary",textContent:"ቀጣይ",onclick:()=>{i++;next()}}))};
+      box.append(b);
+    }
+    page(back(TABS.quiz[2]),head(`${title} — ${i+1}/${set.length}`),box,after);
+  };
+  next();
+}
+function home(){
+  const search=el("input",{type:"search",placeholder:"🔍 ይፈልጉ: APGAR, PPH, Hb..."}),res=el("div");
+  const main=el("div",{},
+    el("div",{className:"stats"},...[[allTools.length,"መሣሪያ"],[topics.length,"ርዕስ"],[allQ.length,"ጥያቄ"]].map(([n,t])=>el("div",{className:"card"},el("b",{textContent:n}),t))),
+    head("ፈጣን መድረሻ"),list(...["የመውለጃ ቀን","APGAR","PPH / Shock index","Bishop score"].map(n=>row(n,()=>toolPage(allTools.find(t=>t[1]===n),home)))),
+    head("አስቸኳይ ሁኔታዎች"),list(...Object.entries(LIB["አስቸኳይ ሁኔታዎች"]).map(t=>row("🚨 "+t[0],()=>topicPage(t,home)))));
+  search.oninput=()=>{
+    const q=search.value.trim().toLowerCase();main.style.display=q?"none":"";
+    const hits=!q?[]:[...allTools.filter(t=>t[1].toLowerCase().includes(q)).map(t=>row(t[0]+" "+t[1],()=>toolPage(t,home))),
+      ...topics.filter(([n,p])=>(n+" "+p.join(" ")).toLowerCase().includes(q)).map(t=>row("📖 "+t[0],()=>topicPage(t,home)))];
+    res.replaceChildren(...(hits.length?[head("ውጤቶች"),list(...hits)]:q?[el("p",{textContent:"አልተገኘም። በchat ይጠይቁ።"})]:[]));
+  };
+  page(search,res,main);
+}
+function toolsTab(){page(...Object.entries(TOOLS).flatMap(([g,l])=>[head(g),list(...l.map(t=>row(t[0]+"  "+t[1],()=>toolPage(t,toolsTab))))]))}
+function libTab(){page(...Object.entries(LIB).flatMap(([g,m])=>[head(g),list(...Object.entries(m).map(t=>row(t[0],()=>topicPage(t,libTab))))]))}
+function quizTab(){page(head("የፈተና ባንክ"),list(row("ሁሉም ርዕሶች",()=>runQuiz("አጠቃላይ ፈተና",allQ),allQ.length+" ›"),
+  ...Object.entries(QUIZ).map(([n,qs])=>row(n,()=>runQuiz(n,qs),qs.length+" ›"))))}
+const TABS={home:["🏠","መነሻ",home],tools:["🧮","መሣሪያ",toolsTab],lib:["📚","መመሪያ",libTab],quiz:["📝","ፈተና",quizTab]};
+function go(key){[...$("nav").children].forEach(b=>b.className=b.dataset.k===key?"on":"");TABS[key][2]()}
+for(const[k,[i,t]]of Object.entries(TABS)){const b=el("button",{onclick:()=>go(k)},el("i",{textContent:i}),t);b.dataset.k=k;$("nav").append(b)}
+go("home");
 window.Telegram?.WebApp?.ready();window.Telegram?.WebApp?.expand();
 </script>
 </body>

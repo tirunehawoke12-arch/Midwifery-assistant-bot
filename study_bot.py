@@ -8,7 +8,7 @@ import re
 from datetime import date, datetime, timedelta, timezone
 
 import httpx
-from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update
+from telegram import InlineKeyboardButton, InlineKeyboardMarkup, Update, WebAppInfo
 from telegram.constants import ChatAction, ParseMode
 from telegram.error import NetworkError
 from telegram.ext import (Application, CallbackQueryHandler, CommandHandler, ContextTypes,
@@ -16,6 +16,7 @@ from telegram.ext import (Application, CallbackQueryHandler, CommandHandler, Con
 
 BASE_URL = os.getenv("AI_BASE_URL", "https://generativelanguage.googleapis.com/v1beta/openai")
 MODEL = os.getenv("AI_MODEL", "gemini-3.5-flash-lite")
+MINI_APP_URL = os.getenv("MINI_APP_URL", "https://tirunehawoke12-arch.github.io/Midwifery-assistant-bot/")
 MAX_TURNS = 8  # በማህደር የሚቀመጡ መልዕክቶች (ሰርቨሩ ሲጠፋ ይጠፋሉ)
 FALLBACKS = ["gemini-3.6-flash", "gemini-3.8-flash"]
 FOOTER = "\n\n<i>🔴 ይህ የAI ማስተማሪያ ነው፤ የህክምና ምክር አይደለም። ሊሳሳት ይችላል።</i>"
@@ -57,7 +58,9 @@ SYSTEM = """አንተ ለ Midwifery ተማሪዎች የአማርኛ AI አስጠ
 - ራስን ስለመጉዳት ከተነሳ ትምህርቱን አቁም፣ በደግነት አናግር፣ ከሚያምነው ሰው ጋር እንዲሆንና ወደ ጤና ተቋም እንዲሄድ ጠይቅ። ዘዴ አትጥቀስ።
 - እርግጠኛ ካልሆንክ ተናገር።
 - ረጅም ርዕስን በክፍል አስተምር፤ በእያንዳንዱ ክፍል መጨረሻ አንድ መፈተሻ ጥያቄ ጠይቅ።
-- ተራ ጽሑፍ ብቻ ጻፍ፤ Markdown (** ወይም #) አትጠቀም።"""
+- አቀራረብ: ሥርዓት ያለውና ሙያዊ። አጭር ርዕስ በ **ደማቅ**፣ ከዚያ ነጥቦች በ "• "። ሠንጠረዥ፣ # እና ረጅም መግቢያ አትጠቀም። ኢሞጂ አታብዛ።
+- ግልጽና ትክክለኛ አማርኛ ተጠቀም፤ የህክምና ቃሉን በእንግሊዝኛ ተወው እንጂ አትፍጠር።
+- ተማሪው ካላረካው ወይም ካልገባው በሌላ መንገድና በምሳሌ አስረዳ።"""
 
 # ለትምህርት case ሳይሆን ተጠቃሚው ስለ ራሱ ሲናገር ብቻ
 RED_FLAGS = re.compile(
@@ -305,14 +308,18 @@ def kb(buttons, per_row=2, home=True):
     return InlineKeyboardMarkup(rows)
 
 
-MENU = kb([("📚 ትምህርት", "s:l"), ("🩺 Case ልምምድ", "s:c"), ("🔎 Diagnosis", "ask:dx"), ("❓ Quiz", "s:q"),
-           ("🚨 Emergency", "s:e"), ("📋 OSCE", "s:o"), ("💊 መድሃኒት", "s:d"), ("🧰 Tools", "tools"),
-           ("📊 ውጤቴ", "score"), ("🔄 አዲስ ውይይት", "reset")], home=False)
+MENU = InlineKeyboardMarkup([
+    [InlineKeyboardButton("📚 ትምህርት", callback_data="s:l"), InlineKeyboardButton("🩺 ልምምድ", callback_data="practice")],
+    [InlineKeyboardButton("🚨 አስቸኳይ", callback_data="s:e"), InlineKeyboardButton("🧰 መሣሪያዎች", callback_data="tools")],
+    [InlineKeyboardButton("📝 ፈተና", callback_data="s:q"), InlineKeyboardButton("💊 መድሃኒት", callback_data="s:d")],
+    [InlineKeyboardButton("📱 Mini App ክፈት", web_app=WebAppInfo(MINI_APP_URL))],
+    [InlineKeyboardButton("📊 ውጤቴ", callback_data="score"), InlineKeyboardButton("🔄 አዲስ ውይይት", callback_data="reset")]])
+PRACTICE = kb([("🩺 Case ልምምድ", "s:c"), ("🔎 Differential diagnosis", "ask:dx"), ("📋 OSCE checklist", "s:o")], per_row=1)
 LAB_MENU = kb([(v[0], f"lab:{k}") for k, v in LABS.items()])
 TOOLS = kb([("🧪 Lab እና Vitals", "labs"), ("🗓 ANC ቀጠሮ", "ask:anc"),
             ("📅 የመውለጃ ቀን (ፈረንጅ)", "ask:lmp"), ("📅 የመውለጃ ቀን (ኢትዮጵያ)", "ask:lmpec"), ("👶 APGAR", "ap"),
             ("📏 Bishop score", "bi"), ("⚖️ BMI", "ask:bmi"), ("💧 IV drip rate", "ask:drip")])
-AFTER = kb([("➡️ ቀጥል", "f:next"), ("🔁 ቀለል አድርገው", "f:easy"), ("🗒 ማጠቃለያ", "f:sum"), ("❓ ከዚህ ፈትነኝ", "f:quiz")])
+AFTER = kb([("ቀጥል ➡️", "f:next"), ("ቀለል አድርገው", "f:easy"), ("ፈትነኝ ❓", "f:quiz")], per_row=3)
 FOLLOW = {"next": "ቀጥል።", "easy": "ይህን በቀላል አማርኛና በምሳሌ አስረዳኝ።", "sum": "ዋና ዋና ነጥቦቹን በአጭሩ አጠቃልልኝ።"}
 
 
@@ -386,6 +393,14 @@ async def ask_ai(history):
     raise error
 
 
+def pretty(part):
+    safe = part.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    safe = re.sub(r"(?m)^#{1,6}\s*(.+)$", r"**\1**", safe)
+    safe = re.sub(r"(?m)^(\s*)[*-] ", r"\1• ", safe)
+    safe = re.sub(r"\*\*([^*\n]+)\*\*", r"<b>\1</b>", safe)
+    return safe.replace("**", "")
+
+
 def split(text: str, size: int = 1800):
     """ቴሌግራም 4096 ገደብ ስላለው ረጅም መልስ መከፋፈል"""
     while len(text) > size:
@@ -400,7 +415,7 @@ async def send(chat, text, markup=None, footer=True):
     parts = list(split(text))
     for i, part in enumerate(parts):
         last = i == len(parts) - 1
-        safe = part.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+        safe = pretty(part)
         if last and footer:
             safe += FOOTER
         for attempt in range(4):  # ቴሌግራም ጋር ግንኙነት ከተቋረጠ መድገም
@@ -501,6 +516,8 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     if key in ("menu", "yes"):
         await send(chat, "ምን ማድረግ ይፈልጋሉ?", MENU, footer=False)
+    elif key == "practice":
+        await send(chat, "🩺 ምን ዓይነት ልምምድ?", PRACTICE, footer=False)
     elif key == "s":
         items = TOPICS if arg == "q" else SECTIONS[arg][0]
         buttons = [(name, f"t:{arg}.{k}") for k, name in items.items()]
