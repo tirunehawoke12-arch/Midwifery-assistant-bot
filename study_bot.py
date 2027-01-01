@@ -574,7 +574,7 @@ def step(table, prefix, picked):
 
 VIDEO_WORDS = re.compile(r"አሳየኝ|አሳዩኝ|ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ", re.I)
 # ከጥያቄው ውስጥ የሚወገዱ ቃላት፤ የቀረው ርዕሱ ነው
-VIDEO_NOISE = re.compile(r"(ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ|shorts?)\S*|አሳየኝ|አሳዩኝ|አምጣልኝ|ላክልኝ|show me", re.I)
+VIDEO_NOISE = re.compile(r"[በየ]?(ቪድዮ|ቪዲዮ|አኒሜሽን|animation|video|tiktok|youtube|ዩቲዩብ|ቲክቶክ|shorts?)\S*|አሳየኝ|አሳዩኝ|አምጣልኝ|ላክልኝ|ስራልኝ|ሥራልኝ|አስረዳኝ|show me", re.I)
 
 
 def search_links(term):
@@ -655,24 +655,95 @@ async def create_video(chat, topic):
                    search_links(topic + " midwifery animation"))
 
 
-async def videos(chat, topic):
-    topic = topic.strip()[:100]
-    mine = library(topic)
-    if mine:
-        for v in mine:
-            await chat.send_video(v["file_id"], caption=v.get("title", ""))
-        await send(chat, "🎬 ከራስዎ ቤተ-መጽሐፍት", kb([]))
-        return
+YT, TT, GHM = "https://www.youtube.com/watch?v=", "https://www.tiktok.com/", "https://globalhealthmedia.org/video/"
+# በድር ፍለጋ የተገኙ ቀጥተኛ linkዎች (ርዕስና መግለጫቸው ብቻ ታይቷል፤ ይዘታቸው አልተረጋገጠም)
+LINKS = [
+    ("stages of lab,mechanism of lab,normal delivery,normal birth,የምጥ ደረጃ,መደበኛ ወሊድ,የወሊድ ደረጃ", [
+        ("▶️ Labor and vaginal birth (Nucleus Medical Media)", YT + "ZDP_ewMDxCo"),
+        ("▶️ Labor step by step, 3D", YT + "b6p3uBndReM"),
+        ("🎵 How a baby is born, 3D (Medical World 3D)", TT + "@medical.3d/video/7479893369016028446")]),
+    ("dilatation,dilation,cervix,የማህፀን በር", [
+        ("🎵 Cervical dilatation demo (midwife)", TT + "@my_expertmidwife/video/7567361705810890006")]),
+    ("pph,postpartum h,ከወሊድ በኋላ ደም,ከወሊድ በኋላ የደም", [
+        ("▶️ Postpartum haemorrhage (Safe Delivery App)", YT + "srEnaAYm2jw"),
+        ("▶️ Management of PPH", YT + "SHZVYJbnx6M")]),
+    ("shoulder dystocia,mcrobert,የትከሻ", [
+        ("▶️ Shoulder dystocia: MAPS manoeuvres", YT + "d0rt-6Yxz64"),
+        ("▶️ Release manoeuvres, animation", YT + "wfdb1ZBd0oY")]),
+    ("leopold,abdominal palpation,የሆድ ምርመራ", [
+        ("▶️ Leopold's manoeuvres (Prof. Ajit Virkud)", YT + "VBE1I4W8x-0"),
+        ("▶️ Performing Leopold's manoeuvres", YT + "5K-ERuVrvj4")]),
+    ("breastfeed,attachment,ጡት", [
+        ("▶️ ጡት አያያዝ (አማርኛ)", GHM + "breastfeeding-attachment-amharic/"),
+        ("▶️ የጡት ወተት መጨመር (አማርኛ)", GHM + "increasing-your-milk-supply-amharic/"),
+        ("▶️ የጡት ጫፍ ህመም (አማርኛ)", GHM + "what-to-do-about-nipple-pain-amharic/")]),
+]
+
+
+async def direct_links(chat, topic, term):
+    """ተዘጋጅተው ያሉ ቪድዮዎች፦ ከተመረጠው ዝርዝር፤ ከሌለ በYouTube API"""
+    low = topic.lower()
+    found = [v for keys, items in LINKS if any(k in low for k in keys.split(",")) for v in items]
+    if not found:
+        found = [(f"▶️ {t} ({c})", YT + vid) for t, c, vid in await youtube(term + " animation")]
+    for title, url in found[:4]:  # እያንዳንዱ ለብቻው፤ ቴሌግራም ቅድመ እይታ ያሳያል
+        await chat.send_message(f"{title}\n{url}")
+    if found:
+        await chat.send_message("⚠️ እነዚህን linkዎች ይዘታቸውን አላረጋገጥኩም፤ ከመመሪያ ጋር ያመሳክሩ።")
+
+
+async def videos(chat, data, topic):
+    """ተጠቃሚው እንዲመርጥ፦ ቦቱ ይሥራ ወይስ link ይስጥ"""
+    topic = topic.strip(" .?!፣።፤")[:100]
     if not topic:
-        await send(chat, "የትኛውን ርዕስ? ለምሳሌ፦ /video breech delivery", kb([]), footer=False)
+        data["mode"] = "vid"
+        await send(chat, "በአኒሜሽን ምን እንዳሳይዎት ይፈልጋሉ? ርዕሱን ይጻፉ።", kb([]), footer=False)
         return
+    n = data["topic_n"] = data.get("topic_n", 0) + 1
+    topics = data.setdefault("topics", {})
+    topics[str(n)] = topic
+    topics.pop(str(n - 10), None)  # የመጨረሻዎቹ 10 ብቻ
+    buttons = [("🎬 ራሱ ይሥራ", f"v:make.{n}"), ("🔗 Link ስጠኝ", f"v:link.{n}")]
+    if library(topic):
+        buttons.append(("📁 የራሴ ቪድዮ", f"v:mine.{n}"))
+    await send(chat, f"«{topic}»\nእንዴት ላሳይዎት?", kb(buttons), footer=False)
+
+
+async def start_video(chat, topic):
     if JOBS:
-        await send(chat, "⏳ ሌላ ቪድዮ እየተሠራ ነው። ሲያልቅ እንደገና ይጠይቁ።", kb([]), footer=False)
+        await send(chat, "⏳ ሌላ ቪድዮ እየተሠራ ነው። ሲያልቅ ቁልፉን እንደገና ይጫኑ።", footer=False)
         return
-    await send(chat, f"🎬 «{topic}» ቪድዮ እየሠራሁ ነው። ጥቂት ደቂቃዎች ሊወስድ ይችላል።", footer=False)
     job = asyncio.create_task(create_video(chat, topic))  # ቦቱ ሌሎች መልዕክቶችን መቀበል እንዲቀጥል
     JOBS.add(job)
     job.add_done_callback(JOBS.discard)
+    await send(chat, f"🎬 «{topic}» ቪድዮ እየሠራሁ ነው። ጥቂት ደቂቃዎች ሊወስድ ይችላል።", footer=False)
+
+
+async def give_links(chat, topic):
+    term = topic
+    if re.search(r"[\u1200-\u137F]", topic):  # ለፍለጋ ወደ እንግሊዝኛ
+        try:
+            en = await ask_ai([{"role": "user", "content":
+                                "Reply with only a short English video search phrase (max 6 words) for: " + topic}])
+            term = en.strip().strip('"*').splitlines()[0][:80]
+        except Exception:
+            logging.warning("search phrase translation failed")
+    await direct_links(chat, f"{topic} | {term}", term)
+    await send(chat, "ተጨማሪ ለመፈለግ፦", search_links(term + " animation"), footer=False)
+
+
+async def video_choice(chat, data, arg):
+    action, _, n = arg.partition(".")
+    topic = data.get("topics", {}).get(n)
+    if not topic:
+        await videos(chat, data, "")
+    elif action == "make":
+        await start_video(chat, topic)
+    elif action == "link":
+        await give_links(chat, topic)
+    else:
+        for v in library(topic):
+            await chat.send_video(v["file_id"], caption=v.get("title", ""))
 
 
 async def video_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -680,7 +751,7 @@ async def video_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send(update.effective_chat, WELCOME, kb([("✅ 18+ ነኝ", "yes")], home=False))
         return
     context.user_data.pop("mode", None)
-    await videos(update.effective_chat, " ".join(context.args))
+    await videos(update.effective_chat, context.user_data, " ".join(context.args))
 
 
 async def got_video(update: Update, context: ContextTypes.DEFAULT_TYPE):
@@ -722,7 +793,9 @@ async def button(update: Update, context: ContextTypes.DEFAULT_TYPE):
         await send(chat, HOME_TEXT, home_kb(), footer=False)
     elif key == "vid":
         dept, i = arg.split(".")
-        await videos(chat, DEPTS[dept][1][int(i)])
+        await videos(chat, data, DEPTS[dept][1][int(i)])
+    elif key == "v":
+        await video_choice(chat, data, arg)
     elif key == "n":
         if arg == "home":
             data.pop("expert", None)
@@ -828,7 +901,10 @@ async def chat(update: Update, context: ContextTypes.DEFAULT_TYPE):
         return
     mode = data.pop("mode", None)
     if not mode and len(text) < 120 and VIDEO_WORDS.search(text):
-        await videos(room, VIDEO_NOISE.sub(" ", text))
+        await videos(room, data, VIDEO_NOISE.sub(" ", text))
+        return
+    if mode == "vid":
+        await videos(room, data, VIDEO_NOISE.sub(" ", text))
         return
     if mode:  # 7,5 -> 7.5 (ቁጥር ለሚጠብቁ tools)
         if mode not in ("q", "l", "c", "dx"):

@@ -470,7 +470,7 @@ function runWard(){
 const VIDEOS=[["የአማርኛ ቪድዮዎች (ሁሉም)","language/amharic/"],["ጡት አያያዝ (አማርኛ)","video/breastfeeding-attachment-amharic/"],["የጡት ወተት መጨመር (አማርኛ)","video/increasing-your-milk-supply-amharic/"],["የጡት ጫፍ ህመም (አማርኛ)","video/what-to-do-about-nipple-pain-amharic/"],["የወሊድ ቪድዮዎች (English)","videos/childbirth/"]];
 function simTab(){
   stopSim();
-  page(langBtn(simTab),head(L("እርስዎ የሚያዝዙት ሲሙሌሽን","You give the orders")),list(row(L("🤖 የወሊድ ክፍል፦ ያዙኝ","🤖 Delivery room: command me"),runWard)),
+  page(langBtn(simTab),head(L("እርስዎ የሚያዝዙት ሲሙሌሽን","You give the orders")),list(row(L("🧊 3D አኒሜሽን፦ የምጥ ደረጃዎች","🧊 3D: stages of labour (Amharic)"),()=>{location.href="3d.html"+location.hash}),row(L("🤖 የወሊድ ክፍል፦ ያዙኝ","🤖 Delivery room: command me"),runWard)),
     head(L("አኒሜሽን ማሳያ","Animated demonstrations")),list(...Object.keys(DEMOS).map(n=>row("▶️ "+dname(n),()=>runDemo(n)))),
     head(L("እውነተኛ ቪድዮዎች — Global Health Media","Real videos — Global Health Media")),list(...VIDEOS.map(([n,u])=>row("🎬 "+n,()=>{const url="https://globalhealthmedia.org/"+u,tg=window.Telegram?.WebApp;tg?.initData?tg.openLink(url):window.open(url,"_blank")}))));
 }
