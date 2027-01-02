@@ -40,6 +40,7 @@ SYSTEM = """አንተ ለ Midwifery ተማሪዎች የአማርኛ AI አስጠ
 መመሪያዎች ሊለወጡ ስለሚችሉ የኢትዮጵያ Ministry of Health እና WHO የቅርብ ጊዜ መመሪያ እንዲያመሳክር አስታውስ።
 
 መልዕክትን መረዳት:
+- ቋንቋ: ተማሪው በጻፈበት ቋንቋ መልስ (አማርኛ፣ English፣ Afaan Oromoo፣ ትግርኛ፣ العربية፣ Français ወዘተ)። ቋንቋው ካልታወቀ አማርኛ ተጠቀም።
 - የተማሪውን ሃሳብ ተረዳ: የፊደል ስህተት፣ አማርኛ ከእንግሊዝኛ የተቀላቀለ፣ በላቲን ፊደል የተጻፈ አማርኛ ወይም አጭር ቃል ሊሆን ይችላል። የቀደመውን ውይይት ተጠቀም።
 - የጠየቀውን በቀጥታ መልስ። ለአጭር ጥያቄ አጭር መልስ፤ ለሰላምታ ሰላምታ። በትክክል ካልገባህ አንድ የማጣሪያ ጥያቄ ጠይቅ።
 - የላብ ወይም vital ቁጥር ከተሰጠ: መደበኛ መጠኑን፣ ከፍ ወይም ዝቅ ማለቱን፣ ሊሆኑ የሚችሉ ምክንያቶችንና ቀጣይ እርምጃን አስረዳ፤ unit ወይም የእርግዝና ዕድሜ ካልታወቀ ጠይቅ።
@@ -348,27 +349,56 @@ def calc(kind, text):
             "ለልምምድ ነው፤ በተግባር ትዕዛዙንና set ላይ ያለውን drop factor ያረጋግጡ።")
 
 
+def providers():
+    """ቁልፍ ያላቸው AI ዎች በቅደም ተከተል፦ (ስም, url, ቁልፍ, ሞዴሎች, ተጨማሪ ቅንብር, የታሪክ ብዛት)"""
+    every = [
+        ("Gemini", BASE_URL, "AI_API_KEY", list(dict.fromkeys([MODEL] + FALLBACKS)),
+         {"max_tokens": 8000, "reasoning_effort": "low"}, None),
+        # የGroq ነፃ ደረጃ በደቂቃ token ገደቡ ትንሽ ስለሆነ አጭር ታሪክና መልስ
+        ("Groq", "https://api.groq.com/openai/v1", "GROQ_API_KEY",
+         [os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"), "qwen/qwen3.8-27b"], {"max_tokens": 2500}, 3),
+        ("OpenRouter", "https://openrouter.ai/api/v1", "OPENROUTER_API_KEY",
+         [os.getenv("OPENROUTER_MODEL", "openrouter/free")], {"max_tokens": 4000}, 5),
+    ]
+    return [p for p in every if os.getenv(p[2])]
+
+
 async def ask_ai(history, role=""):
-    """አንዱ ሞዴል ከተጨናነቀ ወይም ከዘገየ ቀጣዩን መሞከር"""
-    error = None
-    for model in dict.fromkeys([MODEL] + FALLBACKS):
-        body = {"model": model, "max_tokens": 8000, "reasoning_effort": "low",
-                "messages": [{"role": "system", "content": SYSTEM + role}] + history}
-        try:
-            async with httpx.AsyncClient(timeout=45) as http:
-                r = await http.post(f"{BASE_URL}/chat/completions", json=body,
-                                    headers={"Authorization": f"Bearer {os.environ['AI_API_KEY']}"})
-            r.raise_for_status()
-            return (r.json()["choices"][0]["message"].get("content") or "").strip()
-        except httpx.TimeoutException as e:
-            logging.warning("%s timeout", model)
-            error = e
-        except httpx.HTTPStatusError as e:
-            logging.warning("%s HTTP %s", model, e.response.status_code)
-            if e.response.status_code not in (404, 429, 500, 502, 503, 504):
-                raise
-            error = e
+    """አንዱ AI ከተጨናነቀ፣ ከዘገየ ወይም ካልሠራ ወደ ቀጣዩ መሻገር"""
+    error = RuntimeError("no AI key")
+    for name, url, env, models, extra, keep in providers():
+        for model in models:
+            body = {"model": model, **extra,
+                    "messages": [{"role": "system", "content": SYSTEM + role}] + (history[-keep:] if keep else history)}
+            try:
+                async with httpx.AsyncClient(timeout=45) as http:
+                    r = await http.post(f"{url}/chat/completions", json=body,
+                                        headers={"Authorization": f"Bearer {os.environ[env]}"})
+                r.raise_for_status()
+                answer = (r.json()["choices"][0]["message"].get("content") or "").strip()
+                if answer:
+                    return answer
+                error = RuntimeError("empty answer")
+                logging.warning("%s %s empty answer", name, model)
+            except httpx.TimeoutException as e:
+                logging.warning("%s %s timeout", name, model)
+                error = e
+            except httpx.HTTPStatusError as e:
+                logging.warning("%s %s HTTP %s", name, model, e.response.status_code)
+                error = e
+                if e.response.status_code in (401, 403):  # የዚህ AI ቁልፍ አይሠራም
+                    break
+            except (httpx.HTTPError, ValueError, KeyError, IndexError, TypeError) as e:
+                logging.warning("%s %s failed: %s", name, model, type(e).__name__)
+                error = e
     raise error
+
+
+async def ai_command(update: Update, context: ContextTypes.DEFAULT_TYPE):
+    on = [p[0] for p in providers()]
+    lines = [f"{'✅' if n in on else '⬜️'} {n}" for n in ("Gemini", "Groq", "OpenRouter")]
+    await send(update.effective_chat, "🤖 የተገናኙ AI ዎች (በቅደም ተከተል)\n" + "\n".join(lines) +
+               "\n\n✅ = ቁልፍ ገብቷል", footer=False)
 
 
 def pretty(part):
@@ -939,7 +969,8 @@ async def on_error(update, context: ContextTypes.DEFAULT_TYPE):
 
 
 def main():
-    os.environ["AI_API_KEY"]  # ቁልፍ ከሌለ ወዲያው ያቁም
+    if not providers():  # ቢያንስ አንድ የAI ቁልፍ ያስፈልጋል
+        raise SystemExit("Set AI_API_KEY, GROQ_API_KEY or OPENROUTER_API_KEY")
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)  # token በlog እንዳይታይ
     app = (Application.builder().token(os.environ["TELEGRAM_TOKEN"])
@@ -947,6 +978,7 @@ def main():
     app.add_handler(CommandHandler(["start", "new", "menu", "help"], new, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("video", video_command, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("youtube", youtube_command, filters=filters.ChatType.PRIVATE))
+    app.add_handler(CommandHandler("ai", ai_command, filters=filters.ChatType.PRIVATE))
     app.add_handler(CommandHandler("yes", yes, filters=filters.ChatType.PRIVATE))
     app.add_handler(MessageHandler(filters.TEXT & ~filters.COMMAND & filters.ChatType.PRIVATE, chat))
     app.add_handler(MessageHandler(filters.VIDEO & filters.ChatType.PRIVATE, got_video))
